@@ -14,7 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      vehicles: {
+        Row: {
+          created_at: string
+          id: string
+          last_service: string | null
+          make: string | null
+          model: string | null
+          registration_number: string
+          updated_at: string
+          user_id: string
+          year: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_service?: string | null
+          make?: string | null
+          model?: string | null
+          registration_number: string
+          updated_at?: string
+          user_id: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_service?: string | null
+          make?: string | null
+          model?: string | null
+          registration_number?: string
+          updated_at?: string
+          user_id?: string
+          year?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
