@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -6,14 +6,16 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Car, Calendar, Settings, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Vehicle {
   id: string;
-  registrationNumber: string;
+  registration_number: string;
   make?: string;
   model?: string;
   year?: number;
-  lastService?: string;
+  last_service?: string;
 }
 
 const Garage = () => {
@@ -23,23 +25,90 @@ const Garage = () => {
   const [model, setModel] = useState("");
   const [year, setYear] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
-  const handleAddVehicle = () => {
-    if (registrationNumber.trim()) {
-      const newVehicle: Vehicle = {
-        id: Date.now().toString(),
-        registrationNumber: registrationNumber.toUpperCase(),
-        make: make.trim() || undefined,
-        model: model.trim() || undefined,
-        year: year.trim() ? parseInt(year) : undefined,
-      };
-      setVehicles([...vehicles, newVehicle]);
+  // Load vehicles from database
+  useEffect(() => {
+    loadVehicles();
+  }, []);
+
+  const loadVehicles = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('vehicles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setVehicles(data || []);
+    } catch (error) {
+      console.error('Error loading vehicles:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte ladda fordon från databasen.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddVehicle = async () => {
+    if (!registrationNumber.trim()) {
+      toast({
+        title: "Fel",
+        description: "Registreringsnummer krävs.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        toast({
+          title: "Fel",
+          description: "Du måste vara inloggad för att lägga till fordon.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const { error } = await supabase
+        .from('vehicles')
+        .insert({
+          user_id: user.id,
+          registration_number: registrationNumber.toUpperCase(),
+          make: make.trim() || null,
+          model: model.trim() || null,
+          year: year.trim() ? parseInt(year) : null,
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Framgång",
+        description: "Fordon tillagt i garage.",
+      });
+
+      // Clear form and reload vehicles
       setRegistrationNumber("");
       setMake("");
       setModel("");
       setYear("");
       setIsAddDialogOpen(false);
+      loadVehicles();
+    } catch (error) {
+      console.error('Error adding vehicle:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte lägga till fordon.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -187,7 +256,7 @@ const Garage = () => {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-lg">
-                      {vehicle.registrationNumber}
+                      {vehicle.registration_number}
                     </CardTitle>
                     <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center">
                       <Car className="h-5 w-5 text-primary" />
@@ -206,10 +275,10 @@ const Garage = () => {
                          År: {vehicle.year}
                        </p>
                      )}
-                     {vehicle.lastService ? (
+                     {vehicle.last_service ? (
                        <div className="flex items-center text-sm text-muted-foreground">
                          <Calendar className="h-4 w-4 mr-1" />
-                         Senaste service: {vehicle.lastService}
+                         Senaste service: {vehicle.last_service}
                        </div>
                      ) : (
                        <p className="text-sm text-amber-400">
