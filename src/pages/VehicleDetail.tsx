@@ -13,12 +13,16 @@ import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle } from
 
 interface ServiceEntry {
   id: string;
+  vehicle_id: string;
+  user_id: string;
   type: "service" | "repair";
   date: string;
   mileage: number;
   workshop: string;
   comments: string;
-  receipt?: string;
+  receipt_url?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 const VehicleDetail = () => {
@@ -54,7 +58,25 @@ const VehicleDetail = () => {
       setVehicle(data);
     };
 
+    const fetchServiceEntries = async () => {
+      if (!id) return;
+      
+      const { data, error } = await supabase
+        .from('service_entries')
+        .select('*')
+        .eq('vehicle_id', id)
+        .order('date', { ascending: false });
+      
+      if (error) {
+        console.error('Error fetching service entries:', error);
+        return;
+      }
+      
+      setEntries((data || []) as ServiceEntry[]);
+    };
+
     fetchVehicle();
+    fetchServiceEntries();
   }, [id]);
 
   const serviceIntervals = [
@@ -64,17 +86,38 @@ const VehicleDetail = () => {
     { name: "Luftfilter", dueMileage: 12000, status: "upcoming" },
   ];
 
-  const handleAddEntry = () => {
-    if (formData.date && formData.mileage && formData.workshop) {
-      const newEntry: ServiceEntry = {
-        id: Date.now().toString(),
+  const handleAddEntry = async () => {
+    if (formData.date && formData.mileage && formData.workshop && id) {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        console.error('User not authenticated');
+        return;
+      }
+
+      const newEntry = {
+        vehicle_id: id,
+        user_id: user.id,
         type: entryType,
         date: formData.date,
         mileage: parseInt(formData.mileage),
         workshop: formData.workshop,
         comments: formData.comments,
       };
-      setEntries([newEntry, ...entries]);
+
+      const { data, error } = await supabase
+        .from('service_entries')
+        .insert([newEntry])
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error saving service entry:', error);
+        return;
+      }
+
+      // Add to local state for immediate UI update
+      setEntries([data as ServiceEntry, ...entries]);
       setFormData({ date: "", mileage: "", workshop: "", comments: "" });
       setIsAddDialogOpen(false);
     }

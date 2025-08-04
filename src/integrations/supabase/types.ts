@@ -14,6 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      service_entries: {
+        Row: {
+          comments: string | null
+          created_at: string
+          date: string
+          id: string
+          mileage: number
+          receipt_url: string | null
+          type: string
+          updated_at: string
+          user_id: string
+          vehicle_id: string
+          workshop: string
+        }
+        Insert: {
+          comments?: string | null
+          created_at?: string
+          date: string
+          id?: string
+          mileage: number
+          receipt_url?: string | null
+          type: string
+          updated_at?: string
+          user_id: string
+          vehicle_id: string
+          workshop: string
+        }
+        Update: {
+          comments?: string | null
+          created_at?: string
+          date?: string
+          id?: string
+          mileage?: number
+          receipt_url?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+          vehicle_id?: string
+          workshop?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_entries_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicles: {
         Row: {
           created_at: string
