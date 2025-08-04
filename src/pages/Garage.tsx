@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Plus, Car, Calendar, Settings, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+interface Vehicle {
+  id: string;
+  registrationNumber: string;
+  make?: string;
+  model?: string;
+  year?: number;
+  lastService?: string;
+}
+
+const Garage = () => {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleAddVehicle = () => {
+    if (registrationNumber.trim()) {
+      const newVehicle: Vehicle = {
+        id: Date.now().toString(),
+        registrationNumber: registrationNumber.toUpperCase(),
+        // TODO: Web scraping will populate these fields later
+      };
+      setVehicles([...vehicles, newVehicle]);
+      setRegistrationNumber("");
+      setIsAddDialogOpen(false);
+    }
+  };
+
+  const handleVehicleClick = (vehicleId: string) => {
+    navigate(`/vehicle/${vehicleId}`);
+  };
+
+  const handleLogout = () => {
+    // TODO: Implement logout
+    navigate("/login");
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-card">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-3">
+              <div className="h-8 w-8 bg-gradient-primary rounded-lg flex items-center justify-center">
+                <Car className="h-5 w-5 text-white" />
+              </div>
+              <h1 className="text-xl font-bold text-foreground">Servicebok</h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button variant="ghost" size="sm">
+                <Settings className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleLogout}>
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h2 className="text-3xl font-bold text-foreground">My Garage</h2>
+            <p className="text-muted-foreground mt-1">
+              Manage your vehicles and service history
+            </p>
+          </div>
+          
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="gradient" size="lg">
+                <Plus className="mr-2 h-5 w-5" />
+                Add Vehicle
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-card border-border">
+              <DialogHeader>
+                <DialogTitle>Add New Vehicle</DialogTitle>
+                <DialogDescription>
+                  Enter your vehicle's registration number to get started.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="registration">Registration Number</Label>
+                  <Input
+                    id="registration"
+                    placeholder="ABC123"
+                    value={registrationNumber}
+                    onChange={(e) => setRegistrationNumber(e.target.value)}
+                    className="bg-background border-border"
+                  />
+                </div>
+                <div className="flex justify-end space-x-2">
+                  <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button variant="gradient" onClick={handleAddVehicle}>
+                    Add Vehicle
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        {/* Vehicles Grid */}
+        {vehicles.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="mx-auto h-24 w-24 bg-muted rounded-full flex items-center justify-center mb-6">
+              <Car className="h-12 w-12 text-muted-foreground" />
+            </div>
+            <h3 className="text-xl font-semibold text-foreground mb-2">
+              No vehicles yet
+            </h3>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Start by adding your first vehicle. We'll help you track its service history and maintenance schedule.
+            </p>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="gradient" size="lg">
+                  <Plus className="mr-2 h-5 w-5" />
+                  Add Your First Vehicle
+                </Button>
+              </DialogTrigger>
+            </Dialog>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {vehicles.map((vehicle) => (
+              <Card 
+                key={vehicle.id} 
+                className="bg-gradient-card border-border shadow-card hover:shadow-glow transition-smooth cursor-pointer"
+                onClick={() => handleVehicleClick(vehicle.id)}
+              >
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">
+                      {vehicle.registrationNumber}
+                    </CardTitle>
+                    <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <Car className="h-5 w-5 text-primary" />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {vehicle.make && vehicle.model && (
+                      <p className="text-sm text-muted-foreground">
+                        {vehicle.make} {vehicle.model}
+                      </p>
+                    )}
+                    {vehicle.year && (
+                      <p className="text-sm text-muted-foreground">
+                        Year: {vehicle.year}
+                      </p>
+                    )}
+                    {vehicle.lastService ? (
+                      <div className="flex items-center text-sm text-muted-foreground">
+                        <Calendar className="h-4 w-4 mr-1" />
+                        Last service: {vehicle.lastService}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-amber-400">
+                        No service records yet
+                      </p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default Garage;
