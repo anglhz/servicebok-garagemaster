@@ -25,6 +25,21 @@ interface ServiceEntry {
   updated_at: string;
 }
 
+interface Vehicle {
+  id: string;
+  registration_number: string;
+  make?: string;
+  model?: string;
+  year?: number;
+  current_mileage?: number;
+}
+
+interface ServiceInterval {
+  name: string;
+  intervalKm: number;
+  serviceType: string;
+}
+
 const VehicleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -32,7 +47,7 @@ const VehicleDetail = () => {
   const [entries, setEntries] = useState<ServiceEntry[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [entryType, setEntryType] = useState<"service" | "repair">("service");
-  const [vehicle, setVehicle] = useState<any>(null);
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [formData, setFormData] = useState({
     date: "",
     mileage: "",
@@ -79,12 +94,46 @@ const VehicleDetail = () => {
     fetchServiceEntries();
   }, [id]);
 
-  const serviceIntervals = [
-    { name: "Oljebyte", dueMileage: 10000, status: "due" },
-    { name: "Bromsinspection", dueMileage: 15000, status: "upcoming" },
-    { name: "Däckrotation", dueMileage: 8000, status: "overdue" },
-    { name: "Luftfilter", dueMileage: 12000, status: "upcoming" },
+  // Define service intervals
+  const serviceIntervals: ServiceInterval[] = [
+    { name: "Oljebyte", intervalKm: 10000, serviceType: "oil_change" },
+    { name: "Bromsinspection", intervalKm: 15000, serviceType: "brake_inspection" },
+    { name: "Däckrotation", intervalKm: 8000, serviceType: "tire_rotation" },
+    { name: "Luftfilter", intervalKm: 12000, serviceType: "air_filter" },
   ];
+
+  // Calculate service status for each interval
+  const calculateServiceStatus = (interval: ServiceInterval) => {
+    if (!vehicle?.current_mileage) {
+      return { status: "unknown", dueMileage: 0, kmUntilDue: 0 };
+    }
+
+    // Find the last service of this type
+    const lastService = entries
+      .filter(entry => entry.type === "service")
+      .find(entry => entry.comments?.toLowerCase().includes(interval.serviceType.replace('_', ' ')) || 
+                     entry.comments?.toLowerCase().includes(interval.name.toLowerCase()));
+
+    const lastServiceMileage = lastService ? lastService.mileage : 0;
+    const nextDueMileage = lastServiceMileage + interval.intervalKm;
+    const kmUntilDue = nextDueMileage - vehicle.current_mileage;
+
+    let status: string;
+    if (kmUntilDue <= 0) {
+      status = "overdue";
+    } else if (kmUntilDue <= 1000) { // Due within 1000km
+      status = "due";
+    } else {
+      status = "upcoming";
+    }
+
+    return { status, dueMileage: nextDueMileage, kmUntilDue };
+  };
+
+  const serviceStatusData = serviceIntervals.map(interval => ({
+    ...interval,
+    ...calculateServiceStatus(interval)
+  }));
 
   const handleAddEntry = async () => {
     if (formData.date && formData.mileage && formData.workshop && id) {
@@ -182,12 +231,14 @@ const VehicleDetail = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {serviceIntervals.map((interval, index) => (
+                {serviceStatusData.map((interval, index) => (
                   <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
                     <div>
                       <p className="font-medium text-sm">{interval.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        Förfaller vid {interval.dueMileage.toLocaleString()} mil
+                        {interval.status === "unknown" ? "Sätt nuvarande miltal för att se status" :
+                         interval.kmUntilDue <= 0 ? `${Math.abs(interval.kmUntilDue).toLocaleString()} mil försenat` :
+                         `${interval.kmUntilDue.toLocaleString()} mil kvar`}
                       </p>
                     </div>
                     <Badge className={getStatusColor(interval.status)}>

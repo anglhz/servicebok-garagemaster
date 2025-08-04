@@ -67,6 +67,7 @@ export type Database = {
       vehicles: {
         Row: {
           created_at: string
+          current_mileage: number | null
           id: string
           last_service: string | null
           make: string | null
@@ -78,6 +79,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          current_mileage?: number | null
           id?: string
           last_service?: string | null
           make?: string | null
@@ -89,6 +91,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          current_mileage?: number | null
           id?: string
           last_service?: string | null
           make?: string | null
