@@ -9,7 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 
 interface ServiceEntry {
   id: string;
@@ -43,9 +46,12 @@ interface ServiceInterval {
 const VehicleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { toast } = useToast();
   
   const [entries, setEntries] = useState<ServiceEntry[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<ServiceEntry | null>(null);
   const [entryType, setEntryType] = useState<"service" | "repair">("service");
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [formData, setFormData] = useState({
@@ -172,6 +178,116 @@ const VehicleDetail = () => {
     }
   };
 
+  const handleEditEntry = (entry: ServiceEntry) => {
+    setEditingEntry(entry);
+    setEntryType(entry.type);
+    setFormData({
+      date: entry.date,
+      mileage: entry.mileage.toString(),
+      workshop: entry.workshop,
+      comments: entry.comments || "",
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleUpdateEntry = async () => {
+    if (!editingEntry || !formData.date || !formData.mileage || !formData.workshop) return;
+
+    const { error } = await supabase
+      .from('service_entries')
+      .update({
+        type: entryType,
+        date: formData.date,
+        mileage: parseInt(formData.mileage),
+        workshop: formData.workshop,
+        comments: formData.comments,
+      })
+      .eq('id', editingEntry.id);
+
+    if (error) {
+      console.error('Error updating service entry:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte uppdatera serviceposten",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Update local state
+    setEntries(entries.map(entry => 
+      entry.id === editingEntry.id 
+        ? { 
+            ...entry, 
+            type: entryType,
+            date: formData.date,
+            mileage: parseInt(formData.mileage),
+            workshop: formData.workshop,
+            comments: formData.comments
+          }
+        : entry
+    ));
+
+    setFormData({ date: "", mileage: "", workshop: "", comments: "" });
+    setEditingEntry(null);
+    setIsEditDialogOpen(false);
+    
+    toast({
+      title: "Uppdaterat",
+      description: "Serviceposten har uppdaterats",
+    });
+  };
+
+  const handleDeleteEntry = async (entryId: string) => {
+    const { error } = await supabase
+      .from('service_entries')
+      .delete()
+      .eq('id', entryId);
+
+    if (error) {
+      console.error('Error deleting service entry:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte ta bort serviceposten",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setEntries(entries.filter(entry => entry.id !== entryId));
+    
+    toast({
+      title: "Borttaget",
+      description: "Serviceposten har tagits bort",
+    });
+  };
+
+  const handleDeleteVehicle = async () => {
+    if (!id) return;
+
+    const { error } = await supabase
+      .from('vehicles')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      console.error('Error deleting vehicle:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte ta bort fordonet",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    toast({
+      title: "Borttaget",
+      description: "Fordonet har tagits bort",
+    });
+    
+    navigate('/garage');
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "due": return "bg-amber-500/20 text-amber-400 border-amber-500/30";
@@ -258,97 +374,198 @@ const VehicleDetail = () => {
                 <p className="text-muted-foreground">Spåra alla service och reparationer</p>
               </div>
               
-              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="gradient">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Lägg till
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="bg-card border-border max-w-md">
-                  <DialogHeader>
-                    <DialogTitle>Lägg till servicepost</DialogTitle>
-                    <DialogDescription>
-                      Registrera en ny service eller reparation för ditt fordon.
-                    </DialogDescription>
-                  </DialogHeader>
-                  
-                  <Tabs value={entryType} onValueChange={(value) => setEntryType(value as "service" | "repair")}>
-                    <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="service">Service</TabsTrigger>
-                      <TabsTrigger value="repair">Reparation</TabsTrigger>
-                    </TabsList>
+              <div className="flex items-center space-x-2">
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Ta bort fordon
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Ta bort fordon</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Är du säker på att du vill ta bort detta fordon? Alla serviceposter kommer också att tas bort. Denna åtgärd kan inte ångras.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Avbryt</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDeleteVehicle} className="bg-destructive text-destructive-foreground">
+                        Ta bort
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+                
+                <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="gradient">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Lägg till
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="bg-card border-border max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Lägg till servicepost</DialogTitle>
+                      <DialogDescription>
+                        Registrera en ny service eller reparation för ditt fordon.
+                      </DialogDescription>
+                    </DialogHeader>
                     
-                    <div className="space-y-4 mt-6">
-                      <div className="grid grid-cols-2 gap-4">
+                    <Tabs value={entryType} onValueChange={(value) => setEntryType(value as "service" | "repair")}>
+                      <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="service">Service</TabsTrigger>
+                        <TabsTrigger value="repair">Reparation</TabsTrigger>
+                      </TabsList>
+                      
+                      <div className="space-y-4 mt-6">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="date">Datum</Label>
+                            <Input
+                              id="date"
+                              type="date"
+                              value={formData.date}
+                              onChange={(e) => setFormData({...formData, date: e.target.value})}
+                              className="bg-background border-border"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="mileage">Miltal</Label>
+                            <Input
+                              id="mileage"
+                              type="number"
+                              placeholder="50000"
+                              value={formData.mileage}
+                              onChange={(e) => setFormData({...formData, mileage: e.target.value})}
+                              className="bg-background border-border"
+                            />
+                          </div>
+                        </div>
+                        
                         <div>
-                          <Label htmlFor="date">Datum</Label>
+                          <Label htmlFor="workshop">Verkstad</Label>
                           <Input
-                            id="date"
-                            type="date"
-                            value={formData.date}
-                            onChange={(e) => setFormData({...formData, date: e.target.value})}
+                            id="workshop"
+                            placeholder="Bilservice Center"
+                            value={formData.workshop}
+                            onChange={(e) => setFormData({...formData, workshop: e.target.value})}
                             className="bg-background border-border"
                           />
                         </div>
+                        
                         <div>
-                          <Label htmlFor="mileage">Miltal</Label>
-                          <Input
-                            id="mileage"
-                            type="number"
-                            placeholder="50000"
-                            value={formData.mileage}
-                            onChange={(e) => setFormData({...formData, mileage: e.target.value})}
+                          <Label htmlFor="comments">Kommentarer</Label>
+                          <Textarea
+                            id="comments"
+                            placeholder="Oljebyte, bytte luftfilter..."
+                            value={formData.comments}
+                            onChange={(e) => setFormData({...formData, comments: e.target.value})}
                             className="bg-background border-border"
                           />
+                        </div>
+                        
+                        <div>
+                          <Label>Kvitto upload</Label>
+                          <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center">
+                            <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                            <p className="text-sm text-muted-foreground">
+                              Klicka för att ladda upp kvitto
+                            </p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex justify-end space-x-2">
+                          <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
+                            Avbryt
+                          </Button>
+                          <Button variant="gradient" onClick={handleAddEntry}>
+                            Lägg till
+                          </Button>
                         </div>
                       </div>
-                      
+                    </Tabs>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </div>
+
+            {/* Edit Dialog */}
+            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+              <DialogContent className="bg-card border-border max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Redigera servicepost</DialogTitle>
+                  <DialogDescription>
+                    Uppdatera information för denna service eller reparation.
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <Tabs value={entryType} onValueChange={(value) => setEntryType(value as "service" | "repair")}>
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="service">Service</TabsTrigger>
+                    <TabsTrigger value="repair">Reparation</TabsTrigger>
+                  </TabsList>
+                  
+                  <div className="space-y-4 mt-6">
+                    <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="workshop">Verkstad</Label>
+                        <Label htmlFor="edit-date">Datum</Label>
                         <Input
-                          id="workshop"
-                          placeholder="Bilservice Center"
-                          value={formData.workshop}
-                          onChange={(e) => setFormData({...formData, workshop: e.target.value})}
+                          id="edit-date"
+                          type="date"
+                          value={formData.date}
+                          onChange={(e) => setFormData({...formData, date: e.target.value})}
                           className="bg-background border-border"
                         />
                       </div>
-                      
                       <div>
-                        <Label htmlFor="comments">Kommentarer</Label>
-                        <Textarea
-                          id="comments"
-                          placeholder="Oljebyte, bytte luftfilter..."
-                          value={formData.comments}
-                          onChange={(e) => setFormData({...formData, comments: e.target.value})}
+                        <Label htmlFor="edit-mileage">Miltal</Label>
+                        <Input
+                          id="edit-mileage"
+                          type="number"
+                          placeholder="50000"
+                          value={formData.mileage}
+                          onChange={(e) => setFormData({...formData, mileage: e.target.value})}
                           className="bg-background border-border"
                         />
-                      </div>
-                      
-                      <div>
-                        <Label>Kvitto upload</Label>
-                        <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center">
-                          <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">
-                            Klicka för att ladda upp kvitto
-                          </p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex justify-end space-x-2">
-                        <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
-                          Avbryt
-                        </Button>
-                        <Button variant="gradient" onClick={handleAddEntry}>
-                          Lägg till
-                        </Button>
                       </div>
                     </div>
-                  </Tabs>
-                </DialogContent>
-              </Dialog>
-            </div>
+                    
+                    <div>
+                      <Label htmlFor="edit-workshop">Verkstad</Label>
+                      <Input
+                        id="edit-workshop"
+                        placeholder="Bilservice Center"
+                        value={formData.workshop}
+                        onChange={(e) => setFormData({...formData, workshop: e.target.value})}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="edit-comments">Kommentarer</Label>
+                      <Textarea
+                        id="edit-comments"
+                        placeholder="Oljebyte, bytte luftfilter..."
+                        value={formData.comments}
+                        onChange={(e) => setFormData({...formData, comments: e.target.value})}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    
+                    <div className="flex justify-end space-x-2">
+                      <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>
+                        Avbryt
+                      </Button>
+                      <Button variant="gradient" onClick={handleUpdateEntry}>
+                        Uppdatera
+                      </Button>
+                    </div>
+                  </div>
+                </Tabs>
+              </DialogContent>
+            </Dialog>
 
             {/* Entries List */}
             {entries.length === 0 ? (
@@ -397,14 +614,36 @@ const VehicleDetail = () => {
                             </p>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="flex items-center text-sm text-muted-foreground mb-1">
-                            <Calendar className="h-4 w-4 mr-1" />
-                            {new Date(entry.date).toLocaleDateString()}
+                        <div className="flex items-center space-x-2">
+                          <div className="text-right">
+                            <div className="flex items-center text-sm text-muted-foreground mb-1">
+                              <Calendar className="h-4 w-4 mr-1" />
+                              {new Date(entry.date).toLocaleDateString()}
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {entry.mileage.toLocaleString()} mil
+                            </p>
                           </div>
-                          <p className="text-sm text-muted-foreground">
-                            {entry.mileage.toLocaleString()} mil
-                          </p>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleEditEntry(entry)}>
+                                <Edit2 className="h-4 w-4 mr-2" />
+                                Redigera
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => handleDeleteEntry(entry.id)}
+                                className="text-destructive focus:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Ta bort
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
                     </CardHeader>
