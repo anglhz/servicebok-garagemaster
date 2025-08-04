@@ -1,11 +1,38 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Chrome, Car } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 const Login = () => {
-  const handleGoogleLogin = () => {
-    // TODO: Implement Google OAuth
-    console.log("Google login clicked");
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const handleGoogleLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/garage`
+        }
+      });
+      
+      if (error) {
+        toast({
+          title: "Inloggningsfel",
+          description: "Det gick inte att logga in med Google. Försök igen.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      toast({
+        title: "Inloggningsfel", 
+        description: "Ett oväntat fel inträffade. Försök igen.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
