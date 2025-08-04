@@ -52,15 +52,18 @@ const VehicleDetail = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<ServiceEntry | null>(null);
-  const [entryType, setEntryType] = useState<"service" | "repair">("service");
+  
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [formData, setFormData] = useState({
     date: "",
+    type: "service" as "service" | "repair",
     mileage: "",
     workshop: "",
     comments: "",
   });
   const [currentMileageInput, setCurrentMileageInput] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
 
   useEffect(() => {
     const fetchVehicle = async () => {
@@ -145,123 +148,207 @@ const VehicleDetail = () => {
 
   const handleAddEntry = async () => {
     if (formData.date && formData.mileage && formData.workshop && id) {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) {
-        console.error('User not authenticated');
-        return;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          toast({
+            title: "Fel",
+            description: "Du måste vara inloggad",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        let receiptUrl = null;
+        
+        // Upload file if selected
+        if (selectedFile) {
+          setUploadingFile(true);
+          const fileExt = selectedFile.name.split('.').pop();
+          const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+          
+          const { error: uploadError } = await supabase.storage
+            .from('receipts')
+            .upload(fileName, selectedFile);
+
+          if (uploadError) {
+            console.error('Error uploading file:', uploadError);
+            toast({
+              title: "Fel",
+              description: "Kunde inte ladda upp kvittot",
+              variant: "destructive"
+            });
+            setUploadingFile(false);
+            return;
+          }
+
+          receiptUrl = fileName;
+          setUploadingFile(false);
+        }
+
+        const { error } = await supabase
+          .from('service_entries')
+          .insert({
+            vehicle_id: id,
+            user_id: user.id,
+            type: formData.type,
+            date: formData.date,
+            mileage: parseInt(formData.mileage),
+            workshop: formData.workshop,
+            comments: formData.comments || null,
+            receipt_url: receiptUrl
+          });
+
+        if (error) {
+          console.error('Error saving entry:', error);
+          toast({
+            title: "Fel",
+            description: "Kunde inte spara underhållsposten",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        toast({
+          title: "Sparat",
+          description: "Underhållspost har lagts till",
+        });
+
+        fetchServiceEntries();
+        setIsAddDialogOpen(false);
+        setFormData({ date: "", type: "service", mileage: "", workshop: "", comments: "" });
+        setSelectedFile(null);
+      } catch (error) {
+        console.error('Error in handleAddEntry:', error);
       }
-
-      const newEntry = {
-        vehicle_id: id,
-        user_id: user.id,
-        type: entryType,
-        date: formData.date,
-        mileage: parseInt(formData.mileage),
-        workshop: formData.workshop,
-        comments: formData.comments,
-      };
-
-      const { data, error } = await supabase
-        .from('service_entries')
-        .insert([newEntry])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error saving service entry:', error);
-        return;
-      }
-
-      // Add to local state for immediate UI update
-      setEntries([data as ServiceEntry, ...entries]);
-      setFormData({ date: "", mileage: "", workshop: "", comments: "" });
-      setIsAddDialogOpen(false);
     }
+  };
+
+  const fetchServiceEntries = async () => {
+    if (!id) return;
+    
+    const { data, error } = await supabase
+      .from('service_entries')
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('date', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching service entries:', error);
+      return;
+    }
+    
+    setEntries((data || []) as ServiceEntry[]);
   };
 
   const handleEditEntry = (entry: ServiceEntry) => {
     setEditingEntry(entry);
-    setEntryType(entry.type);
     setFormData({
       date: entry.date,
+      type: entry.type,
       mileage: entry.mileage.toString(),
       workshop: entry.workshop,
-      comments: entry.comments || "",
+      comments: entry.comments || ""
     });
+    setSelectedFile(null);
     setIsEditDialogOpen(true);
   };
 
   const handleUpdateEntry = async () => {
     if (!editingEntry || !formData.date || !formData.mileage || !formData.workshop) return;
 
-    const { error } = await supabase
-      .from('service_entries')
-      .update({
-        type: entryType,
-        date: formData.date,
-        mileage: parseInt(formData.mileage),
-        workshop: formData.workshop,
-        comments: formData.comments,
-      })
-      .eq('id', editingEntry.id);
+    try {
+      let receiptUrl = editingEntry.receipt_url;
+      
+      // Upload new file if selected
+      if (selectedFile) {
+        setUploadingFile(true);
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
 
-    if (error) {
-      console.error('Error updating service entry:', error);
+        const fileExt = selectedFile.name.split('.').pop();
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('receipts')
+          .upload(fileName, selectedFile);
+
+        if (uploadError) {
+          console.error('Error uploading file:', uploadError);
+          toast({
+            title: "Fel",
+            description: "Kunde inte ladda upp kvittot",
+            variant: "destructive"
+          });
+          setUploadingFile(false);
+          return;
+        }
+
+        // Delete old receipt if it exists
+        if (editingEntry.receipt_url) {
+          await supabase.storage.from('receipts').remove([editingEntry.receipt_url]);
+        }
+
+        receiptUrl = fileName;
+        setUploadingFile(false);
+      }
+
+      const { error } = await supabase
+        .from('service_entries')
+        .update({
+          type: formData.type,
+          date: formData.date,
+          mileage: parseInt(formData.mileage),
+          workshop: formData.workshop,
+          comments: formData.comments || null,
+          receipt_url: receiptUrl
+        })
+        .eq('id', editingEntry.id);
+
+      if (error) {
+        console.error('Error updating entry:', error);
+        return;
+      }
+
+      fetchServiceEntries();
+      setEditingEntry(null);
+      setFormData({ date: "", type: "service", mileage: "", workshop: "", comments: "" });
+      setSelectedFile(null);
+      setIsEditDialogOpen(false);
+      
       toast({
-        title: "Fel",
-        description: "Kunde inte uppdatera serviceposten",
-        variant: "destructive"
+        title: "Uppdaterat",
+        description: "Serviceposten har uppdaterats",
       });
-      return;
+    } catch (error) {
+      console.error('Error in handleUpdateEntry:', error);
     }
-
-    // Update local state
-    setEntries(entries.map(entry => 
-      entry.id === editingEntry.id 
-        ? { 
-            ...entry, 
-            type: entryType,
-            date: formData.date,
-            mileage: parseInt(formData.mileage),
-            workshop: formData.workshop,
-            comments: formData.comments
-          }
-        : entry
-    ));
-
-    setFormData({ date: "", mileage: "", workshop: "", comments: "" });
-    setEditingEntry(null);
-    setIsEditDialogOpen(false);
-    
-    toast({
-      title: "Uppdaterat",
-      description: "Serviceposten har uppdaterats",
-    });
   };
 
   const handleDeleteEntry = async (entryId: string) => {
-    const { error } = await supabase
-      .from('service_entries')
-      .delete()
-      .eq('id', entryId);
+    try {
+      // Find the entry to get receipt_url
+      const entryToDelete = entries.find(entry => entry.id === entryId);
+      
+      // Delete receipt file if it exists
+      if (entryToDelete?.receipt_url) {
+        await supabase.storage.from('receipts').remove([entryToDelete.receipt_url]);
+      }
 
-    if (error) {
-      console.error('Error deleting service entry:', error);
-      toast({
-        title: "Fel",
-        description: "Kunde inte ta bort serviceposten",
-        variant: "destructive"
-      });
-      return;
+      const { error } = await supabase
+        .from('service_entries')
+        .delete()
+        .eq('id', entryId);
+
+      if (error) {
+        console.error('Error deleting entry:', error);
+        return;
+      }
+
+      fetchServiceEntries();
+    } catch (error) {
+      console.error('Error in handleDeleteEntry:', error);
     }
-
-    setEntries(entries.filter(entry => entry.id !== entryId));
-    
-    toast({
-      title: "Borttaget",
-      description: "Serviceposten har tagits bort",
-    });
   };
 
   const handleDeleteVehicle = async () => {
@@ -316,6 +403,18 @@ const VehicleDetail = () => {
     });
   };
 
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+  };
+
+  const getReceiptUrl = async (receiptPath: string) => {
+    const { data } = await supabase.storage.from('receipts').createSignedUrl(receiptPath, 3600);
+    return data?.signedUrl;
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "due": return "bg-amber-500/20 text-amber-400 border-amber-500/30";
@@ -332,7 +431,18 @@ const VehicleDetail = () => {
       case "upcoming": return "kommande";
       default: return status;
     }
-  };
+    };
+
+  if (!vehicle) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-4"></div>
+          <p className="text-white">Laddar fordonsdata...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -477,12 +587,12 @@ const VehicleDetail = () => {
                         Registrera en ny service eller reparation för ditt fordon.
                       </DialogDescription>
                     </DialogHeader>
-                    
-                    <Tabs value={entryType} onValueChange={(value) => setEntryType(value as "service" | "repair")}>
-                      <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="service">Service</TabsTrigger>
-                        <TabsTrigger value="repair">Reparation</TabsTrigger>
-                      </TabsList>
+                
+                <Tabs value={formData.type} onValueChange={(value) => setFormData({...formData, type: value as "service" | "repair"})}>
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="service">Service</TabsTrigger>
+                    <TabsTrigger value="repair">Reparation</TabsTrigger>
+                  </TabsList>
                       
                       <div className="space-y-4 mt-6">
                         <div className="grid grid-cols-2 gap-4">
@@ -533,11 +643,20 @@ const VehicleDetail = () => {
                         
                         <div>
                           <Label>Kvitto upload</Label>
-                          <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center">
-                            <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                            <p className="text-sm text-muted-foreground">
-                              Klicka för att ladda upp kvitto
-                            </p>
+                          <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
+                            <input
+                              type="file"
+                              accept="image/*,.pdf"
+                              onChange={handleFileSelect}
+                              className="hidden"
+                              id="receipt-upload"
+                            />
+                            <label htmlFor="receipt-upload" className="cursor-pointer">
+                              <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                              <p className="text-sm text-muted-foreground">
+                                {selectedFile ? selectedFile.name : "Klicka för att ladda upp kvitto"}
+                              </p>
+                            </label>
                           </div>
                         </div>
                         
@@ -545,8 +664,8 @@ const VehicleDetail = () => {
                           <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
                             Avbryt
                           </Button>
-                          <Button variant="gradient" onClick={handleAddEntry}>
-                            Lägg till
+                          <Button variant="gradient" onClick={handleAddEntry} disabled={uploadingFile}>
+                            {uploadingFile ? "Laddar upp..." : "Lägg till"}
                           </Button>
                         </div>
                       </div>
@@ -566,7 +685,7 @@ const VehicleDetail = () => {
                   </DialogDescription>
                 </DialogHeader>
                 
-                <Tabs value={entryType} onValueChange={(value) => setEntryType(value as "service" | "repair")}>
+                <Tabs value={formData.type} onValueChange={(value) => setFormData({...formData, type: value as "service" | "repair"})}>
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="service">Service</TabsTrigger>
                     <TabsTrigger value="repair">Reparation</TabsTrigger>
@@ -618,14 +737,32 @@ const VehicleDetail = () => {
                         className="bg-background border-border"
                       />
                     </div>
+                    <div>
+                      <Label>Kvitto upload</Label>
+                      <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          onChange={handleFileSelect}
+                          className="hidden"
+                          id="edit-receipt-upload"
+                        />
+                        <label htmlFor="edit-receipt-upload" className="cursor-pointer">
+                          <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            {selectedFile ? selectedFile.name : (editingEntry?.receipt_url ? "Nytt kvitto (ersätter nuvarande)" : "Klicka för att ladda upp kvitto")}
+                          </p>
+                        </label>
+                      </div>
+                    </div>
                     
                     <div className="flex justify-end space-x-2">
                       <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>
                         Avbryt
                       </Button>
-                      <Button variant="gradient" onClick={handleUpdateEntry}>
-                        Uppdatera
-                      </Button>
+                            <Button variant="gradient" onClick={handleUpdateEntry} disabled={uploadingFile}>
+                              {uploadingFile ? "Laddar upp..." : "Uppdatera"}
+                            </Button>
                     </div>
                   </div>
                 </Tabs>
@@ -687,6 +824,19 @@ const VehicleDetail = () => {
                             </div>
                             <p className="text-sm text-muted-foreground">
                               {entry.mileage.toLocaleString()} mil ({(entry.mileage * 10).toLocaleString()} km)
+                              {entry.receipt_url && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="ml-2"
+                                  onClick={async () => {
+                                    const url = await getReceiptUrl(entry.receipt_url!);
+                                    if (url) window.open(url, '_blank');
+                                  }}
+                                >
+                                  📄 Kvitto
+                                </Button>
+                              )}
                             </p>
                           </div>
                           <DropdownMenu>
