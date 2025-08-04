@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ const VehicleDetail = () => {
   const [entries, setEntries] = useState<ServiceEntry[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [entryType, setEntryType] = useState<"service" | "repair">("service");
+  const [vehicle, setVehicle] = useState<any>(null);
   const [formData, setFormData] = useState({
     date: "",
     mileage: "",
@@ -34,14 +36,26 @@ const VehicleDetail = () => {
     comments: "",
   });
 
-  // Mock vehicle data - would come from state/API in real app
-  const vehicle = {
-    id,
-    registrationNumber: "ABC123",
-    make: "Toyota",
-    model: "Camry",
-    year: 2020,
-  };
+  useEffect(() => {
+    const fetchVehicle = async () => {
+      if (!id) return;
+      
+      const { data, error } = await supabase
+        .from('vehicles')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      
+      if (error) {
+        console.error('Error fetching vehicle:', error);
+        return;
+      }
+      
+      setVehicle(data);
+    };
+
+    fetchVehicle();
+  }, [id]);
 
   const serviceIntervals = [
     { name: "Oljebyte", dueMileage: 10000, status: "due" },
@@ -101,10 +115,10 @@ const VehicleDetail = () => {
             <div className="h-8 w-px bg-border" />
             <div>
               <h1 className="text-xl font-bold text-foreground">
-                {vehicle.registrationNumber}
+                {vehicle?.registration_number || 'Laddar...'}
               </h1>
               <p className="text-sm text-muted-foreground">
-                {vehicle.make} {vehicle.model} ({vehicle.year})
+                {vehicle?.make} {vehicle?.model} {vehicle?.year ? `(${vehicle.year})` : ''}
               </p>
             </div>
           </div>
