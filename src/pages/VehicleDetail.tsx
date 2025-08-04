@@ -60,6 +60,7 @@ const VehicleDetail = () => {
     workshop: "",
     comments: "",
   });
+  const [currentMileageInput, setCurrentMileageInput] = useState("");
 
   useEffect(() => {
     const fetchVehicle = async () => {
@@ -76,8 +77,9 @@ const VehicleDetail = () => {
         return;
       }
       
-      setVehicle(data);
-    };
+    setVehicle(data);
+    setCurrentMileageInput(data?.current_mileage?.toString() || "");
+  };
 
     const fetchServiceEntries = async () => {
       if (!id) return;
@@ -288,6 +290,32 @@ const VehicleDetail = () => {
     navigate('/garage');
   };
 
+  const handleUpdateCurrentMileage = async () => {
+    if (!id || !currentMileageInput) return;
+
+    const { error } = await supabase
+      .from('vehicles')
+      .update({ current_mileage: parseInt(currentMileageInput) })
+      .eq('id', id);
+
+    if (error) {
+      console.error('Error updating current mileage:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte uppdatera nuvarande miltal",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setVehicle(prev => prev ? { ...prev, current_mileage: parseInt(currentMileageInput) } : null);
+    
+    toast({
+      title: "Uppdaterat",
+      description: "Nuvarande miltal har uppdaterats",
+    });
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "due": return "bg-amber-500/20 text-amber-400 border-amber-500/30";
@@ -338,7 +366,44 @@ const VehicleDetail = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* Service Intervals */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-6">
+            
+            {/* Current Mileage Card */}
+            <Card className="bg-gradient-card border-border shadow-card">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Wrench className="h-5 w-5 mr-2 text-primary" />
+                  Nuvarande miltal
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex flex-col space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Input
+                      type="number"
+                      placeholder="Ange nuvarande miltal"
+                      value={currentMileageInput}
+                      onChange={(e) => setCurrentMileageInput(e.target.value)}
+                      className="bg-background border-border flex-1"
+                    />
+                    <Button 
+                      variant="gradient" 
+                      size="sm" 
+                      onClick={handleUpdateCurrentMileage}
+                      disabled={!currentMileageInput}
+                    >
+                      Spara
+                    </Button>
+                  </div>
+                  {vehicle?.current_mileage && (
+                    <p className="text-sm text-muted-foreground">
+                      Nuvarande: {vehicle.current_mileage.toLocaleString()} mil
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
             <Card className="bg-gradient-card border-border shadow-card">
               <CardHeader>
                 <CardTitle className="flex items-center">
