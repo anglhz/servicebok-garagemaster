@@ -17,15 +17,15 @@ const Login = () => {
           </div>
           <h1 className="text-3xl font-bold text-foreground">Servicebok</h1>
           <p className="text-muted-foreground mt-2">
-            Track your vehicle's service history
+            Spåra din fordons servicehistorik
           </p>
         </div>
 
         <Card className="bg-gradient-card border-border shadow-card">
           <CardHeader className="text-center">
-            <CardTitle className="text-xl">Welcome back</CardTitle>
+            <CardTitle className="text-xl">Välkommen tillbaka</CardTitle>
             <CardDescription>
-              Sign in to access your garage
+              Logga in för att komma åt ditt garage
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -36,13 +36,13 @@ const Login = () => {
               className="w-full"
             >
               <Chrome className="mr-2 h-5 w-5" />
-              Continue with Google
+              Fortsätt med Google
             </Button>
           </CardContent>
         </Card>
 
         <p className="text-center text-sm text-muted-foreground">
-          By signing in, you agree to our Terms of Service and Privacy Policy
+          Genom att logga in godkänner du våra användarvillkor och integritetspolicy
         </p>
       </div>
     </div>

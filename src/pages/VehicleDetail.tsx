@@ -44,10 +44,10 @@ const VehicleDetail = () => {
   };
 
   const serviceIntervals = [
-    { name: "Oil Change", dueMileage: 10000, status: "due" },
-    { name: "Brake Inspection", dueMileage: 15000, status: "upcoming" },
-    { name: "Tire Rotation", dueMileage: 8000, status: "overdue" },
-    { name: "Air Filter", dueMileage: 12000, status: "upcoming" },
+    { name: "Oljebyte", dueMileage: 10000, status: "due" },
+    { name: "Bromsinspection", dueMileage: 15000, status: "upcoming" },
+    { name: "Däckrotation", dueMileage: 8000, status: "overdue" },
+    { name: "Luftfilter", dueMileage: 12000, status: "upcoming" },
   ];
 
   const handleAddEntry = () => {
@@ -75,6 +75,15 @@ const VehicleDetail = () => {
     }
   };
 
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case "due": return "förfallen";
+      case "overdue": return "försenad";
+      case "upcoming": return "kommande";
+      default: return status;
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -87,7 +96,7 @@ const VehicleDetail = () => {
               onClick={() => navigate("/garage")}
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Garage
+              Tillbaka till garage
             </Button>
             <div className="h-8 w-px bg-border" />
             <div>
@@ -112,7 +121,7 @@ const VehicleDetail = () => {
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <AlertCircle className="h-5 w-5 mr-2 text-primary" />
-                  Service Intervals
+                  Serviceintervaller
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -121,11 +130,11 @@ const VehicleDetail = () => {
                     <div>
                       <p className="font-medium text-sm">{interval.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        Due at {interval.dueMileage.toLocaleString()} miles
+                        Förfaller vid {interval.dueMileage.toLocaleString()} mil
                       </p>
                     </div>
                     <Badge className={getStatusColor(interval.status)}>
-                      {interval.status}
+                      {getStatusText(interval.status)}
                     </Badge>
                   </div>
                 ))}
@@ -137,35 +146,35 @@ const VehicleDetail = () => {
           <div className="lg:col-span-2">
             <div className="flex justify-between items-center mb-6">
               <div>
-                <h2 className="text-2xl font-bold text-foreground">Service History</h2>
-                <p className="text-muted-foreground">Track all services and repairs</p>
+                <h2 className="text-2xl font-bold text-foreground">Servicehistorik</h2>
+                <p className="text-muted-foreground">Spåra alla service och reparationer</p>
               </div>
               
               <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="gradient">
                     <Plus className="mr-2 h-4 w-4" />
-                    Add Entry
+                    Lägg till
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="bg-card border-border max-w-md">
                   <DialogHeader>
-                    <DialogTitle>Add Service Entry</DialogTitle>
+                    <DialogTitle>Lägg till servicepost</DialogTitle>
                     <DialogDescription>
-                      Record a new service or repair for your vehicle.
+                      Registrera en ny service eller reparation för ditt fordon.
                     </DialogDescription>
                   </DialogHeader>
                   
                   <Tabs value={entryType} onValueChange={(value) => setEntryType(value as "service" | "repair")}>
                     <TabsList className="grid w-full grid-cols-2">
                       <TabsTrigger value="service">Service</TabsTrigger>
-                      <TabsTrigger value="repair">Repair</TabsTrigger>
+                      <TabsTrigger value="repair">Reparation</TabsTrigger>
                     </TabsList>
                     
                     <div className="space-y-4 mt-6">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <Label htmlFor="date">Date</Label>
+                          <Label htmlFor="date">Datum</Label>
                           <Input
                             id="date"
                             type="date"
@@ -175,7 +184,7 @@ const VehicleDetail = () => {
                           />
                         </div>
                         <div>
-                          <Label htmlFor="mileage">Mileage</Label>
+                          <Label htmlFor="mileage">Miltal</Label>
                           <Input
                             id="mileage"
                             type="number"
@@ -188,10 +197,10 @@ const VehicleDetail = () => {
                       </div>
                       
                       <div>
-                        <Label htmlFor="workshop">Workshop</Label>
+                        <Label htmlFor="workshop">Verkstad</Label>
                         <Input
                           id="workshop"
-                          placeholder="Auto Service Center"
+                          placeholder="Bilservice Center"
                           value={formData.workshop}
                           onChange={(e) => setFormData({...formData, workshop: e.target.value})}
                           className="bg-background border-border"
@@ -199,10 +208,10 @@ const VehicleDetail = () => {
                       </div>
                       
                       <div>
-                        <Label htmlFor="comments">Comments</Label>
+                        <Label htmlFor="comments">Kommentarer</Label>
                         <Textarea
                           id="comments"
-                          placeholder="Oil change, replaced air filter..."
+                          placeholder="Oljebyte, bytte luftfilter..."
                           value={formData.comments}
                           onChange={(e) => setFormData({...formData, comments: e.target.value})}
                           className="bg-background border-border"
@@ -210,21 +219,21 @@ const VehicleDetail = () => {
                       </div>
                       
                       <div>
-                        <Label>Receipt Upload</Label>
+                        <Label>Kvitto upload</Label>
                         <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center">
                           <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                           <p className="text-sm text-muted-foreground">
-                            Click to upload receipt
+                            Klicka för att ladda upp kvitto
                           </p>
                         </div>
                       </div>
                       
                       <div className="flex justify-end space-x-2">
                         <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
-                          Cancel
+                          Avbryt
                         </Button>
                         <Button variant="gradient" onClick={handleAddEntry}>
-                          Add Entry
+                          Lägg till
                         </Button>
                       </div>
                     </div>
@@ -241,16 +250,16 @@ const VehicleDetail = () => {
                     <FileText className="h-8 w-8 text-muted-foreground" />
                   </div>
                   <h3 className="text-lg font-semibold text-foreground mb-2">
-                    No service records yet
+                    Inga serviceposter än
                   </h3>
                   <p className="text-muted-foreground mb-6">
-                    Start tracking your vehicle's maintenance history
+                    Börja spåra ditt fordons underhållshistorik
                   </p>
                   <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                     <DialogTrigger asChild>
                       <Button variant="gradient">
                         <Plus className="mr-2 h-4 w-4" />
-                        Add First Entry
+                        Lägg till första post
                       </Button>
                     </DialogTrigger>
                   </Dialog>
@@ -286,7 +295,7 @@ const VehicleDetail = () => {
                             {new Date(entry.date).toLocaleDateString()}
                           </div>
                           <p className="text-sm text-muted-foreground">
-                            {entry.mileage.toLocaleString()} miles
+                            {entry.mileage.toLocaleString()} mil
                           </p>
                         </div>
                       </div>
