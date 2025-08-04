@@ -35,6 +35,7 @@ interface Vehicle {
   model?: string;
   year?: number;
   current_mileage?: number;
+  ownership_document_url?: string;
 }
 
 interface ServiceInterval {
@@ -64,6 +65,8 @@ const VehicleDetail = () => {
   const [currentMileageInput, setCurrentMileageInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [selectedOwnershipDoc, setSelectedOwnershipDoc] = useState<File | null>(null);
+  const [uploadingOwnershipDoc, setUploadingOwnershipDoc] = useState(false);
 
   useEffect(() => {
     const fetchVehicle = async () => {
@@ -410,9 +413,120 @@ const VehicleDetail = () => {
     }
   };
 
+  const handleOwnershipDocSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setSelectedOwnershipDoc(file);
+    }
+  };
+
   const getReceiptUrl = async (receiptPath: string) => {
     const { data } = await supabase.storage.from('receipts').createSignedUrl(receiptPath, 3600);
     return data?.signedUrl;
+  };
+
+  const uploadOwnershipDocument = async () => {
+    if (!selectedOwnershipDoc || !id) return null;
+
+    setUploadingOwnershipDoc(true);
+    
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({
+          title: "Fel",
+          description: "Du måste vara inloggad",
+          variant: "destructive"
+        });
+        return null;
+      }
+
+      const fileExt = selectedOwnershipDoc.name.split('.').pop();
+      const fileName = `${user.id}/ownership_${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('receipts')
+        .upload(fileName, selectedOwnershipDoc);
+
+      if (uploadError) {
+        console.error('Error uploading ownership document:', uploadError);
+        toast({
+          title: "Fel",
+          description: "Kunde inte ladda upp ägarbeviset",
+          variant: "destructive"
+        });
+        return null;
+      }
+
+      return fileName;
+    } finally {
+      setUploadingOwnershipDoc(false);
+    }
+  };
+
+  const handleUpdateOwnershipDocument = async () => {
+    if (!selectedOwnershipDoc || !id) return;
+
+    const newDocUrl = await uploadOwnershipDocument();
+    if (!newDocUrl) return;
+
+    // Delete old document if it exists
+    if (vehicle?.ownership_document_url) {
+      await supabase.storage.from('receipts').remove([vehicle.ownership_document_url]);
+    }
+
+    const { error } = await supabase
+      .from('vehicles')
+      .update({ ownership_document_url: newDocUrl })
+      .eq('id', id);
+
+    if (error) {
+      console.error('Error updating ownership document:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte uppdatera ägarbeviset",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setVehicle(prev => prev ? { ...prev, ownership_document_url: newDocUrl } : null);
+    setSelectedOwnershipDoc(null);
+    
+    toast({
+      title: "Uppdaterat",
+      description: "Ägarbeviset har uppdaterats",
+    });
+  };
+
+  const handleDeleteOwnershipDocument = async () => {
+    if (!vehicle?.ownership_document_url || !id) return;
+
+    // Delete file from storage
+    await supabase.storage.from('receipts').remove([vehicle.ownership_document_url]);
+
+    // Update database
+    const { error } = await supabase
+      .from('vehicles')
+      .update({ ownership_document_url: null })
+      .eq('id', id);
+
+    if (error) {
+      console.error('Error deleting ownership document:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte ta bort ägarbeviset",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setVehicle(prev => prev ? { ...prev, ownership_document_url: null } : null);
+    
+    toast({
+      title: "Borttaget",
+      description: "Ägarbeviset har tagits bort",
+    });
   };
 
   const getStatusColor = (status: string) => {
@@ -509,6 +623,82 @@ const VehicleDetail = () => {
                     <p className="text-sm text-muted-foreground">
                       Nuvarande: {vehicle.current_mileage.toLocaleString()} mil ({(vehicle.current_mileage * 10).toLocaleString()} km)
                     </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Ownership Document Card */}
+            <Card className="bg-gradient-card border-border shadow-card">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <FileText className="h-5 w-5 mr-2 text-primary" />
+                  Ägarbevis
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {vehicle?.ownership_document_url ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                      <div className="flex items-center">
+                        <FileText className="h-4 w-4 text-muted-foreground mr-2" />
+                        <span className="text-sm">Ägarbevis uppladdad</span>
+                      </div>
+                      <div className="flex space-x-2">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={async () => {
+                            const url = await getReceiptUrl(vehicle.ownership_document_url!);
+                            if (url) window.open(url, '_blank');
+                          }}
+                        >
+                          Visa
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={handleDeleteOwnershipDocument}
+                        >
+                          Ta bort
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center text-muted-foreground">
+                    <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-sm">Inget ägarbevis uppladdad</p>
+                  </div>
+                )}
+                
+                <div className="space-y-3">
+                  <div className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleOwnershipDocSelect}
+                      className="hidden"
+                      id="ownership-upload"
+                    />
+                    <label htmlFor="ownership-upload" className="cursor-pointer">
+                      <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        {selectedOwnershipDoc ? selectedOwnershipDoc.name : (vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis" : "Klicka för att ladda upp ägarbevis")}
+                      </p>
+                    </label>
+                  </div>
+                  
+                  {selectedOwnershipDoc && (
+                    <Button 
+                      variant="gradient" 
+                      size="sm" 
+                      onClick={handleUpdateOwnershipDocument}
+                      disabled={uploadingOwnershipDoc}
+                      className="w-full"
+                    >
+                      {uploadingOwnershipDoc ? "Laddar upp..." : (vehicle?.ownership_document_url ? "Ersätt ägarbevis" : "Spara ägarbevis")}
+                    </Button>
                   )}
                 </div>
               </CardContent>

@@ -72,6 +72,7 @@ export type Database = {
           last_service: string | null
           make: string | null
           model: string | null
+          ownership_document_url: string | null
           registration_number: string
           updated_at: string
           user_id: string
@@ -84,6 +85,7 @@ export type Database = {
           last_service?: string | null
           make?: string | null
           model?: string | null
+          ownership_document_url?: string | null
           registration_number: string
           updated_at?: string
           user_id: string
@@ -96,6 +98,7 @@ export type Database = {
           last_service?: string | null
           make?: string | null
           model?: string | null
+          ownership_document_url?: string | null
           registration_number?: string
           updated_at?: string
           user_id?: string
