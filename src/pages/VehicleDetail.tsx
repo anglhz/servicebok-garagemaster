@@ -397,7 +397,7 @@ const VehicleDetail = () => {
                   </div>
                   {vehicle?.current_mileage && (
                     <p className="text-sm text-muted-foreground">
-                      Nuvarande: {vehicle.current_mileage.toLocaleString()} mil
+                      Nuvarande: {vehicle.current_mileage.toLocaleString()} mil ({(vehicle.current_mileage * 10).toLocaleString()} km)
                     </p>
                   )}
                 </div>
@@ -418,8 +418,8 @@ const VehicleDetail = () => {
                       <p className="font-medium text-sm">{interval.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {interval.status === "unknown" ? "Sätt nuvarande miltal för att se status" :
-                         interval.kmUntilDue <= 0 ? `${Math.abs(interval.kmUntilDue).toLocaleString()} mil försenat` :
-                         `${interval.kmUntilDue.toLocaleString()} mil kvar`}
+                         interval.kmUntilDue <= 0 ? `${Math.abs(interval.kmUntilDue).toLocaleString()} mil (${(Math.abs(interval.kmUntilDue) * 10).toLocaleString()} km) försenat` :
+                         `${interval.kmUntilDue.toLocaleString()} mil (${(interval.kmUntilDue * 10).toLocaleString()} km) kvar`}
                       </p>
                     </div>
                     <Badge className={getStatusColor(interval.status)}>
@@ -686,7 +686,7 @@ const VehicleDetail = () => {
                               {new Date(entry.date).toLocaleDateString()}
                             </div>
                             <p className="text-sm text-muted-foreground">
-                              {entry.mileage.toLocaleString()} mil
+                              {entry.mileage.toLocaleString()} mil ({(entry.mileage * 10).toLocaleString()} km)
                             </p>
                           </div>
                           <DropdownMenu>
