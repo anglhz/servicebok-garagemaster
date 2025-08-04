@@ -19,6 +19,9 @@ interface Vehicle {
 const Garage = () => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [registrationNumber, setRegistrationNumber] = useState("");
+  const [make, setMake] = useState("");
+  const [model, setModel] = useState("");
+  const [year, setYear] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -27,10 +30,15 @@ const Garage = () => {
       const newVehicle: Vehicle = {
         id: Date.now().toString(),
         registrationNumber: registrationNumber.toUpperCase(),
-        // TODO: Web scraping will populate these fields later
+        make: make.trim() || undefined,
+        model: model.trim() || undefined,
+        year: year.trim() ? parseInt(year) : undefined,
       };
       setVehicles([...vehicles, newVehicle]);
       setRegistrationNumber("");
+      setMake("");
+      setModel("");
+      setYear("");
       setIsAddDialogOpen(false);
     }
   };
@@ -72,9 +80,9 @@ const Garage = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h2 className="text-3xl font-bold text-foreground">My Garage</h2>
+            <h2 className="text-3xl font-bold text-foreground">Mitt Garage</h2>
             <p className="text-muted-foreground mt-1">
-              Manage your vehicles and service history
+              Hantera dina fordon och servicehistorik
             </p>
           </div>
           
@@ -82,19 +90,19 @@ const Garage = () => {
             <DialogTrigger asChild>
               <Button variant="gradient" size="lg">
                 <Plus className="mr-2 h-5 w-5" />
-                Add Vehicle
+                Lägg till fordon
               </Button>
             </DialogTrigger>
             <DialogContent className="bg-card border-border">
               <DialogHeader>
-                <DialogTitle>Add New Vehicle</DialogTitle>
+                <DialogTitle>Lägg till nytt fordon</DialogTitle>
                 <DialogDescription>
-                  Enter your vehicle's registration number to get started.
+                  Ange fordonsinformation för att komma igång.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="registration">Registration Number</Label>
+                  <Label htmlFor="registration">Registreringsnummer</Label>
                   <Input
                     id="registration"
                     placeholder="ABC123"
@@ -103,12 +111,43 @@ const Garage = () => {
                     className="bg-background border-border"
                   />
                 </div>
+                <div>
+                  <Label htmlFor="make">Märke</Label>
+                  <Input
+                    id="make"
+                    placeholder="Volvo"
+                    value={make}
+                    onChange={(e) => setMake(e.target.value)}
+                    className="bg-background border-border"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="model">Modell</Label>
+                  <Input
+                    id="model"
+                    placeholder="V70"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    className="bg-background border-border"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="year">Årsmodell</Label>
+                  <Input
+                    id="year"
+                    placeholder="2020"
+                    type="number"
+                    value={year}
+                    onChange={(e) => setYear(e.target.value)}
+                    className="bg-background border-border"
+                  />
+                </div>
                 <div className="flex justify-end space-x-2">
                   <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
-                    Cancel
+                    Avbryt
                   </Button>
                   <Button variant="gradient" onClick={handleAddVehicle}>
-                    Add Vehicle
+                    Lägg till fordon
                   </Button>
                 </div>
               </div>
@@ -123,16 +162,16 @@ const Garage = () => {
               <Car className="h-12 w-12 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold text-foreground mb-2">
-              No vehicles yet
+              Inga fordon ännu
             </h3>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Start by adding your first vehicle. We'll help you track its service history and maintenance schedule.
+              Börja med att lägga till ditt första fordon. Vi hjälper dig att följa servicehistorik och underhållsschema.
             </p>
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="gradient" size="lg">
                   <Plus className="mr-2 h-5 w-5" />
-                  Add Your First Vehicle
+                  Lägg till ditt första fordon
                 </Button>
               </DialogTrigger>
             </Dialog>
@@ -162,21 +201,21 @@ const Garage = () => {
                         {vehicle.make} {vehicle.model}
                       </p>
                     )}
-                    {vehicle.year && (
-                      <p className="text-sm text-muted-foreground">
-                        Year: {vehicle.year}
-                      </p>
-                    )}
-                    {vehicle.lastService ? (
-                      <div className="flex items-center text-sm text-muted-foreground">
-                        <Calendar className="h-4 w-4 mr-1" />
-                        Last service: {vehicle.lastService}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-amber-400">
-                        No service records yet
-                      </p>
-                    )}
+                     {vehicle.year && (
+                       <p className="text-sm text-muted-foreground">
+                         År: {vehicle.year}
+                       </p>
+                     )}
+                     {vehicle.lastService ? (
+                       <div className="flex items-center text-sm text-muted-foreground">
+                         <Calendar className="h-4 w-4 mr-1" />
+                         Senaste service: {vehicle.lastService}
+                       </div>
+                     ) : (
+                       <p className="text-sm text-amber-400">
+                         Inga serviceposter ännu
+                       </p>
+                     )}
                   </div>
                 </CardContent>
               </Card>
