@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -95,11 +95,61 @@ const VehicleDetail = () => {
     brand: "",
     notes: ""
   });
+  const [loading, setLoading] = useState(true);
+  const [loadingServices, setLoadingServices] = useState(false);
+  const [loadingOils, setLoadingOils] = useState(false);
+
+  const fetchServiceEntries = useCallback(async () => {
+    if (!id) return;
+    
+    setLoadingServices(true);
+    const { data, error } = await supabase
+      .from('service_entries')
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('date', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching service entries:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte ladda servicehistorik",
+        variant: "destructive"
+      });
+    } else {
+      setEntries((data || []) as ServiceEntry[]);
+    }
+    setLoadingServices(false);
+  }, [id, toast]);
+
+  const fetchEngineOils = useCallback(async () => {
+    if (!id) return;
+    
+    setLoadingOils(true);
+    const { data, error } = await supabase
+      .from('engine_oils')
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching engine oils:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte ladda motoroljor",
+        variant: "destructive"
+      });
+    } else {
+      setEngineOils((data || []) as EngineOil[]);
+    }
+    setLoadingOils(false);
+  }, [id, toast]);
 
   useEffect(() => {
     const fetchVehicle = async () => {
       if (!id) return;
       
+      setLoading(true);
       const { data, error } = await supabase
         .from('vehicles')
         .select('*')
@@ -108,62 +158,38 @@ const VehicleDetail = () => {
       
       if (error) {
         console.error('Error fetching vehicle:', error);
-        return;
+        toast({
+          title: "Fel",
+          description: "Kunde inte ladda fordonsinformation",
+          variant: "destructive"
+        });
+      } else {
+        setVehicle(data);
       }
-      
-    setVehicle(data);
-  };
-
-    const fetchServiceEntries = async () => {
-      if (!id) return;
-      
-      const { data, error } = await supabase
-        .from('service_entries')
-        .select('*')
-        .eq('vehicle_id', id)
-        .order('date', { ascending: false });
-      
-      if (error) {
-        console.error('Error fetching service entries:', error);
-        return;
-      }
-      
-      setEntries((data || []) as ServiceEntry[]);
+      setLoading(false);
     };
 
-    const fetchEngineOils = async () => {
-      if (!id) return;
-      
-      const { data, error } = await supabase
-        .from('engine_oils')
-        .select('*')
-        .eq('vehicle_id', id)
-        .order('created_at', { ascending: false });
-      
-      if (error) {
-        console.error('Error fetching engine oils:', error);
-        return;
-      }
-      
-      setEngineOils((data || []) as EngineOil[]);
-    };
-
-    fetchVehicle();
-    fetchServiceEntries();
-    fetchEngineOils();
-  }, [id]);
+    if (id) {
+      fetchVehicle();
+      fetchServiceEntries();
+      fetchEngineOils();
+    }
+  }, [id, fetchServiceEntries, fetchEngineOils, toast]);
 
   // Load custom service intervals from localStorage
   useEffect(() => {
     const savedIntervals = localStorage.getItem(`serviceIntervals_${id}`);
     if (savedIntervals) {
-      setCustomServiceIntervals(JSON.parse(savedIntervals));
+      try {
+        setCustomServiceIntervals(JSON.parse(savedIntervals));
+      } catch (error) {
+        console.error('Error parsing service intervals from localStorage:', error);
+      }
     }
   }, [id]);
 
   // Use only custom intervals
   const serviceIntervals: ServiceInterval[] = customServiceIntervals;
-  console.log('VehicleDetail: Service intervals loaded', serviceIntervals);
 
   const handleAddEntry = async () => {
     if (formData.date && formData.mileage && formData.workshop && id) {
@@ -243,22 +269,6 @@ const VehicleDetail = () => {
     }
   };
 
-  const fetchServiceEntries = async () => {
-    if (!id) return;
-    
-    const { data, error } = await supabase
-      .from('service_entries')
-      .select('*')
-      .eq('vehicle_id', id)
-      .order('date', { ascending: false });
-    
-    if (error) {
-      console.error('Error fetching service entries:', error);
-      return;
-    }
-    
-    setEntries((data || []) as ServiceEntry[]);
-  };
 
   const handleEditEntry = (entry: ServiceEntry) => {
     setEditingEntry(entry);
@@ -595,7 +605,7 @@ const VehicleDetail = () => {
           description: "Motorvätska har lagts till",
         });
 
-        fetchEngineOils();
+      fetchEngineOils();
         setIsAddEngineOilDialogOpen(false);
         setEngineOilFormData({ oil_type: "", volume: "", brand: "", notes: "" });
       } catch (error) {
@@ -604,22 +614,6 @@ const VehicleDetail = () => {
     }
   };
 
-  const fetchEngineOils = async () => {
-    if (!id) return;
-    
-    const { data, error } = await supabase
-      .from('engine_oils')
-      .select('*')
-      .eq('vehicle_id', id)
-      .order('created_at', { ascending: false });
-    
-    if (error) {
-      console.error('Error fetching engine oils:', error);
-      return;
-    }
-    
-    setEngineOils((data || []) as EngineOil[]);
-  };
 
   const handleDeleteEngineOil = async (oilId: string) => {
     try {
@@ -643,12 +637,28 @@ const VehicleDetail = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Laddar fordonsdata...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!vehicle) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-white">Laddar fordonsdata...</p>
+          <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-foreground mb-2">Fordon hittades inte</h2>
+          <p className="text-muted-foreground mb-4">Det begärda fordonet kunde inte hittas.</p>
+          <Button onClick={() => navigate("/garage")}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Tillbaka till garage
+          </Button>
         </div>
       </div>
     );
@@ -955,7 +965,12 @@ const VehicleDetail = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {engineOils.length === 0 ? (
+                {loadingOils ? (
+                  <div className="text-center py-4">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-2"></div>
+                    <p className="text-sm text-muted-foreground">Laddar motorvätskor...</p>
+                  </div>
+                ) : engineOils.length === 0 ? (
                   <div className="text-center text-muted-foreground py-4">
                     <p className="text-sm">Inga motorvätskor tillagda ännu</p>
                   </div>
@@ -1217,7 +1232,14 @@ const VehicleDetail = () => {
             </Dialog>
 
             {/* Entries List */}
-            {entries.length === 0 ? (
+            {loadingServices ? (
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardContent className="text-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                  <p className="text-muted-foreground">Laddar servicehistorik...</p>
+                </CardContent>
+              </Card>
+            ) : entries.length === 0 ? (
               <Card className="bg-gradient-card border-border shadow-card">
                 <CardContent className="text-center py-16">
                   <div className="mx-auto h-16 w-16 bg-muted rounded-full flex items-center justify-center mb-4">

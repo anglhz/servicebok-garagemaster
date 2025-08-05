@@ -111,9 +111,32 @@ const Garage = () => {
   const handleVehicleClick = (vehicleId: string) => {
     navigate(`/vehicle/${vehicleId}`);
   };
-  const handleLogout = () => {
-    // TODO: Implement logout
-    navigate("/login");
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        toast({
+          title: "Fel",
+          description: "Kunde inte logga ut",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      toast({
+        title: "Utloggad",
+        description: "Du har loggats ut framgångsrikt",
+      });
+      
+      navigate("/login");
+    } catch (error) {
+      console.error('Error during logout:', error);
+      toast({
+        title: "Fel",
+        description: "Ett oväntat fel inträffade vid utloggning",
+        variant: "destructive"
+      });
+    }
   };
   return <div className="min-h-screen bg-background">
       {/* Header */}
