@@ -150,7 +150,7 @@ const Garage = () => {
               <h1 className="text-xl font-bold text-foreground">Servicebok</h1>
             </div>
             <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" onClick={() => navigate("/settings")}>
                 <Settings className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="sm" onClick={handleLogout}>
