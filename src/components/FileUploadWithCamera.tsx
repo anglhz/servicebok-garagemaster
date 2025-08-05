@@ -141,27 +141,26 @@ export const FileUploadWithCamera = ({
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             aria-label="Välj fil"
           />
-          <Upload className="h-8 w-8 text-muted-foreground mb-2 mx-auto" />
-          <p className="text-sm text-muted-foreground text-center mb-4">
+          <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+          <p className="text-sm text-muted-foreground text-center">
             {placeholder}
           </p>
           {validationError && (
-            <div className="flex items-center justify-center gap-1 text-xs text-destructive mb-4">
+            <div className="flex items-center gap-1 text-xs text-destructive mt-2">
               <AlertTriangle className="h-3 w-3" />
               {validationError}
             </div>
           )}
           
-          <div className="flex flex-col sm:flex-row justify-center gap-2 w-full">
+          <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-2 gap-2 mt-4">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 sm:flex-none min-w-0"
             >
-              <Upload className="h-4 w-4 mr-2 flex-shrink-0" />
-              <span className="truncate">Välj fil</span>
+              <Upload className="h-4 w-4 mr-2" />
+              Välj fil
             </Button>
 
             <Button
@@ -169,10 +168,9 @@ export const FileUploadWithCamera = ({
               variant="outline"
               size="sm"
               onClick={startCamera}
-              className="flex-1 sm:flex-none min-w-0"
             >
-              <Camera className="h-4 w-4 mr-2 flex-shrink-0" />
-              <span className="truncate">Fotografera</span>
+              <Camera className="h-4 w-4 mr-2" />
+              Fotografera
             </Button>
           </div>
         </div>
@@ -203,15 +201,15 @@ export const FileUploadWithCamera = ({
               />
             </div>
             
-            <div className="flex flex-col gap-2 w-full">
-              <Button variant="outline" onClick={stopCamera} className="w-full min-w-0">
-                <X className="h-4 w-4 mr-2 flex-shrink-0" />
-                <span className="truncate">Avbryt</span>
+            <div className="flex flex-col space-y-2">
+              <Button variant="outline" onClick={stopCamera} className="w-full">
+                <X className="h-4 w-4 mr-2" />
+                Avbryt
               </Button>
               
-              <Button onClick={capturePhoto} className="w-full min-w-0">
-                <Camera className="h-4 w-4 mr-2 flex-shrink-0" />
-                <span className="truncate">Ta foto</span>
+              <Button onClick={capturePhoto} className="w-full">
+                <Camera className="h-4 w-4 mr-2" />
+                Ta foto
               </Button>
             </div>
           </div>
