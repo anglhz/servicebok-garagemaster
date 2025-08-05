@@ -132,13 +132,13 @@ export const FileUploadWithCamera = ({
       
       <div className="space-y-3">
         {/* File upload area */}
-        <div className="border-2 border-dashed border-border rounded-lg p-4 sm:p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
+        <div className="border-2 border-dashed border-border rounded-lg p-4 sm:p-6 text-center hover:border-primary/50 transition-colors relative">
           <input
             ref={fileInputRef}
             type="file"
             accept="image/*,application/pdf,.txt,.doc,.docx"
             onChange={handleFileSelect}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            className="sr-only"
             aria-label="Välj fil"
           />
           <Upload className="h-8 w-8 text-muted-foreground mb-2 mx-auto" />
