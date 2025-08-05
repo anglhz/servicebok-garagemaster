@@ -681,8 +681,8 @@ const VehicleDetail = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-8">
           
           {/* Service Intervals */}
           <div className="lg:col-span-1 space-y-6">
@@ -1124,7 +1124,7 @@ const VehicleDetail = () => {
                   </TabsList>
                   
                   <div className="space-y-4 mt-6">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="edit-date">Datum</Label>
                         <Input
