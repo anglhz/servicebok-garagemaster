@@ -39,6 +39,7 @@ interface Vehicle {
 }
 
 interface ServiceInterval {
+  id?: string;
   name: string;
   intervalKm: number;
   serviceType: string;
@@ -67,6 +68,12 @@ const VehicleDetail = () => {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [selectedOwnershipDoc, setSelectedOwnershipDoc] = useState<File | null>(null);
   const [uploadingOwnershipDoc, setUploadingOwnershipDoc] = useState(false);
+  const [isAddServiceIntervalDialogOpen, setIsAddServiceIntervalDialogOpen] = useState(false);
+  const [customServiceIntervals, setCustomServiceIntervals] = useState<ServiceInterval[]>([]);
+  const [serviceIntervalFormData, setServiceIntervalFormData] = useState({
+    name: "",
+    intervalKm: ""
+  });
 
   useEffect(() => {
     const fetchVehicle = async () => {
@@ -108,13 +115,24 @@ const VehicleDetail = () => {
     fetchServiceEntries();
   }, [id]);
 
-  // Define service intervals
-  const serviceIntervals: ServiceInterval[] = [
+  // Load custom service intervals from localStorage
+  useEffect(() => {
+    const savedIntervals = localStorage.getItem(`serviceIntervals_${id}`);
+    if (savedIntervals) {
+      setCustomServiceIntervals(JSON.parse(savedIntervals));
+    }
+  }, [id]);
+
+  // Define default service intervals
+  const defaultServiceIntervals: ServiceInterval[] = [
     { name: "Oljebyte", intervalKm: 10000, serviceType: "oil_change" },
     { name: "Bromsinspection", intervalKm: 15000, serviceType: "brake_inspection" },
     { name: "Däckrotation", intervalKm: 8000, serviceType: "tire_rotation" },
     { name: "Luftfilter", intervalKm: 12000, serviceType: "air_filter" },
   ];
+
+  // Combine default and custom intervals
+  const serviceIntervals: ServiceInterval[] = [...defaultServiceIntervals, ...customServiceIntervals];
 
   // Calculate service status for each interval
   const calculateServiceStatus = (interval: ServiceInterval) => {
@@ -545,7 +563,41 @@ const VehicleDetail = () => {
       case "upcoming": return "kommande";
       default: return status;
     }
-    };
+  };
+
+  const handleAddServiceInterval = () => {
+    if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm) {
+      const newInterval: ServiceInterval = {
+        id: Date.now().toString(),
+        name: serviceIntervalFormData.name,
+        intervalKm: parseInt(serviceIntervalFormData.intervalKm),
+        serviceType: serviceIntervalFormData.name.toLowerCase().replace(/\s+/g, '_')
+      };
+      
+      const updatedIntervals = [...customServiceIntervals, newInterval];
+      setCustomServiceIntervals(updatedIntervals);
+      localStorage.setItem(`serviceIntervals_${id}`, JSON.stringify(updatedIntervals));
+      
+      setServiceIntervalFormData({ name: "", intervalKm: "" });
+      setIsAddServiceIntervalDialogOpen(false);
+      
+      toast({
+        title: "Tillagt",
+        description: "Serviceintervall har lagts till",
+      });
+    }
+  };
+
+  const handleDeleteServiceInterval = (intervalId: string) => {
+    const updatedIntervals = customServiceIntervals.filter(interval => interval.id !== intervalId);
+    setCustomServiceIntervals(updatedIntervals);
+    localStorage.setItem(`serviceIntervals_${id}`, JSON.stringify(updatedIntervals));
+    
+    toast({
+      title: "Borttaget",
+      description: "Serviceintervall har tagits bort",
+    });
+  };
 
   if (!vehicle) {
     return (
@@ -706,15 +758,80 @@ const VehicleDetail = () => {
 
             <Card className="bg-gradient-card border-border shadow-card">
               <CardHeader>
-                <CardTitle className="flex items-center">
-                  <AlertCircle className="h-5 w-5 mr-2 text-primary" />
-                  Serviceintervaller
+                <CardTitle className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <AlertCircle className="h-5 w-5 mr-2 text-primary" />
+                    Serviceintervaller
+                  </div>
+                  <Dialog open={isAddServiceIntervalDialogOpen} onOpenChange={setIsAddServiceIntervalDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="ghost" size="sm">
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="bg-card border-border max-w-md">
+                      <DialogHeader>
+                        <DialogTitle>Lägg till serviceintervall</DialogTitle>
+                        <DialogDescription>
+                          Lägg till ett anpassat serviceintervall för ditt fordon.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="service-name">Servicetyp</Label>
+                          <Input
+                            id="service-name"
+                            placeholder="t.ex. Växellådsolja"
+                            value={serviceIntervalFormData.name}
+                            onChange={(e) => setServiceIntervalFormData({...serviceIntervalFormData, name: e.target.value})}
+                            className="bg-background border-border"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="service-interval">Milintervall (mil)</Label>
+                          <Input
+                            id="service-interval"
+                            type="number"
+                            placeholder="t.ex. 6000"
+                            value={serviceIntervalFormData.intervalKm}
+                            onChange={(e) => setServiceIntervalFormData({...serviceIntervalFormData, intervalKm: e.target.value})}
+                            className="bg-background border-border"
+                          />
+                        </div>
+                        <div className="flex justify-end space-x-2">
+                          <Button variant="ghost" onClick={() => setIsAddServiceIntervalDialogOpen(false)}>
+                            Avbryt
+                          </Button>
+                          <Button 
+                            variant="gradient" 
+                            onClick={handleAddServiceInterval}
+                            disabled={!serviceIntervalFormData.name || !serviceIntervalFormData.intervalKm}
+                          >
+                            Lägg till
+                          </Button>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                <div className="mb-4 p-3 bg-blue-50/50 border border-blue-200/50 rounded-lg">
+                  <p className="text-xs text-blue-700 mb-1">
+                    💡 <strong>Tips:</strong> Behöver du hjälp att hitta serviceintervaller för ditt fordon?
+                  </p>
+                  <a 
+                    href={`https://www.car.info/sv-se/license-plate/S/${vehicle?.registration_number}#specs`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-blue-600 hover:text-blue-800 underline"
+                  >
+                    Kolla på car.info för mer information
+                  </a>
+                </div>
                 {serviceStatusData.map((interval, index) => (
                   <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
-                    <div>
+                    <div className="flex-1">
                       <p className="font-medium text-sm">{interval.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {interval.status === "unknown" ? "Sätt nuvarande miltal för att se status" :
@@ -722,9 +839,21 @@ const VehicleDetail = () => {
                          `${interval.kmUntilDue.toLocaleString()} mil (${(interval.kmUntilDue * 10).toLocaleString()} km) kvar`}
                       </p>
                     </div>
-                    <Badge className={getStatusColor(interval.status)}>
-                      {getStatusText(interval.status)}
-                    </Badge>
+                    <div className="flex items-center space-x-2">
+                      <Badge className={getStatusColor(interval.status)}>
+                        {getStatusText(interval.status)}
+                      </Badge>
+                      {interval.id && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteServiceInterval(interval.id!)}
+                          className="h-6 w-6 p-0 hover:bg-destructive/20"
+                        >
+                          <Trash2 className="h-3 w-3 text-destructive" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </CardContent>
