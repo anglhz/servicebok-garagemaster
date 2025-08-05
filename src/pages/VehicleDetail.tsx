@@ -14,6 +14,7 @@ import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { FileUploadWithCamera } from "@/components/FileUploadWithCamera";
+import { ImageViewerDialog } from "@/components/ImageViewerDialog";
 
 interface ServiceEntry {
   id: string;
@@ -99,6 +100,12 @@ const VehicleDetail = () => {
   const [loading, setLoading] = useState(true);
   const [loadingServices, setLoadingServices] = useState(false);
   const [loadingOils, setLoadingOils] = useState(false);
+  
+  // Image viewer state
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null);
+  const [currentImageTitle, setCurrentImageTitle] = useState("");
+  const [currentImageFileName, setCurrentImageFileName] = useState("");
 
   const fetchServiceEntries = useCallback(async () => {
     if (!id) return;
@@ -415,6 +422,16 @@ const VehicleDetail = () => {
     return data?.signedUrl;
   };
 
+  const handleViewImage = async (imagePath: string, title: string, fileName?: string) => {
+    const imageUrl = await getReceiptUrl(imagePath);
+    if (imageUrl) {
+      setCurrentImageUrl(imageUrl);
+      setCurrentImageTitle(title);
+      setCurrentImageFileName(fileName || imagePath.split('/').pop() || 'image');
+      setIsImageViewerOpen(true);
+    }
+  };
+
   const uploadOwnershipDocument = async () => {
     if (!selectedOwnershipDoc || !id) return null;
 
@@ -704,23 +721,26 @@ const VehicleDetail = () => {
                         <FileText className="h-4 w-4 text-muted-foreground mr-2" />
                         <span className="text-sm">Ägarbevis uppladdad</span>
                       </div>
-                      <div className="flex space-x-2">
+                      <div className="flex gap-2">
                         <Button 
                           variant="ghost" 
                           size="sm"
-                          onClick={async () => {
-                            const url = await getReceiptUrl(vehicle.ownership_document_url!);
-                            if (url) window.open(url, '_blank');
-                          }}
+                          onClick={() => handleViewImage(
+                            vehicle.ownership_document_url!, 
+                            "Ägarbevis", 
+                            `agarbevis_${vehicle.registration_number}`
+                          )}
+                          className="flex-1 sm:flex-none min-w-0"
                         >
-                          Visa
+                          <span className="truncate">Visa</span>
                         </Button>
                         <Button 
                           variant="ghost" 
                           size="sm"
                           onClick={handleDeleteOwnershipDocument}
+                          className="text-destructive hover:text-destructive flex-1 sm:flex-none min-w-0"
                         >
-                          Ta bort
+                          <span className="truncate">Ta bort</span>
                         </Button>
                       </div>
                     </div>
@@ -1253,20 +1273,21 @@ const VehicleDetail = () => {
                             </div>
                             <p className="text-sm text-muted-foreground">
                               {entry.mileage.toLocaleString()} mil ({(entry.mileage * 10).toLocaleString()} km)
-                              {entry.receipt_url && (
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  className="ml-2"
-                                  onClick={async () => {
-                                    const url = await getReceiptUrl(entry.receipt_url!);
-                                    if (url) window.open(url, '_blank');
-                                  }}
-                                >
-                                  📄 Kvitto
-                                </Button>
-                              )}
                             </p>
+                            {entry.receipt_url && (
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="mt-1 p-0 h-auto text-xs"
+                                onClick={() => handleViewImage(
+                                  entry.receipt_url!, 
+                                  `Kvitto - ${entry.workshop}`, 
+                                  `kvitto_${entry.date}_${entry.workshop.replace(/\s+/g, '_')}`
+                                )}
+                              >
+                                📄 Visa kvitto
+                              </Button>
+                            )}
                           </div>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -1305,6 +1326,15 @@ const VehicleDetail = () => {
           </div>
         </div>
       </main>
+      
+      {/* Image Viewer Dialog */}
+      <ImageViewerDialog
+        isOpen={isImageViewerOpen}
+        onClose={() => setIsImageViewerOpen(false)}
+        imageUrl={currentImageUrl}
+        title={currentImageTitle}
+        fileName={currentImageFileName}
+      />
     </div>
   );
 };
