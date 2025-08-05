@@ -125,6 +125,7 @@ const VehicleDetail = () => {
 
   // Use only custom intervals
   const serviceIntervals: ServiceInterval[] = customServiceIntervals;
+  console.log('VehicleDetail: Service intervals loaded', serviceIntervals);
 
   const handleAddEntry = async () => {
     if (formData.date && formData.mileage && formData.workshop && id) {
