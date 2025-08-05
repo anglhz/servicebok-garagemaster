@@ -259,16 +259,15 @@ export const DocumentScanner = ({ onPDFGenerated, open, onOpenChange }: Document
       }
       onOpenChange(open);
     }}>
-      <DialogContent className="max-w-[95vw] sm:max-w-4xl max-h-[95vh] overflow-y-auto"
-        onPointerDownOutside={(e) => e.preventDefault()}>
-        <DialogHeader>
+      <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-4xl h-[90vh] max-h-[90vh] overflow-hidden p-3 sm:p-6">
+        <DialogHeader className="pb-2">
           <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <FileText className="h-5 w-5" />
+            <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
             Dokumentscanner
           </DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4 overflow-hidden">
           {!capturedImage ? (
             <>
               <div className="relative bg-black rounded-lg overflow-hidden">
@@ -276,7 +275,7 @@ export const DocumentScanner = ({ onPDFGenerated, open, onOpenChange }: Document
                   ref={videoRef}
                   autoPlay
                   playsInline
-                  className="w-full h-[300px] sm:h-[400px] object-cover"
+                  className="w-full h-[250px] sm:h-[400px] object-cover"
                 />
                 
                 {/* Document frame overlay */}

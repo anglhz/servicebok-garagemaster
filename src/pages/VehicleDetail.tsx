@@ -657,22 +657,23 @@ const VehicleDetail = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center h-16 space-x-4">
+        <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-center h-auto sm:h-16 space-y-2 sm:space-y-0 sm:space-x-4 py-4 sm:py-0">
             <Button 
               variant="ghost" 
               size="sm" 
               onClick={() => navigate("/garage")}
+              className="self-start sm:self-center"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Tillbaka till garage
             </Button>
-            <div className="h-8 w-px bg-border" />
-            <div>
-              <h1 className="text-xl font-bold text-foreground">
+            <div className="hidden sm:block h-8 w-px bg-border" />
+            <div className="flex-1 min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-foreground truncate">
                 {vehicle?.registration_number || 'Laddar...'}
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">
                 {vehicle?.make} {vehicle?.model} {vehicle?.year ? `(${vehicle.year})` : ''}
               </p>
             </div>
@@ -681,11 +682,11 @@ const VehicleDetail = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-8">
+      <main className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 lg:py-8">
+        <div className="flex flex-col lg:grid lg:grid-cols-3 space-y-4 lg:space-y-0 lg:gap-8">
           
-          {/* Service Intervals */}
-          <div className="lg:col-span-1 space-y-6">
+          {/* Mobile: Single column layout, Desktop: Side column */}
+          <div className="w-full lg:col-span-1 space-y-4 lg:space-y-6 order-2 lg:order-1">
             
             {/* Ownership Document Card */}
             <Card className="bg-gradient-card border-border shadow-card">
@@ -985,7 +986,7 @@ const VehicleDetail = () => {
           </div>
 
           {/* Service History */}
-          <div className="lg:col-span-2">
+          <div className="w-full lg:col-span-2 order-1 lg:order-2">
             <div className="flex justify-between items-center mb-6">
               <div>
                 <h2 className="text-2xl font-bold text-foreground">Servicehistorik</h2>
