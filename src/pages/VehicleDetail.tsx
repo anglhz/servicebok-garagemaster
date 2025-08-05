@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+
 interface ServiceEntry {
   id: string;
   vehicle_id: string;
@@ -26,6 +27,7 @@ interface ServiceEntry {
   created_at: string;
   updated_at: string;
 }
+
 interface Vehicle {
   id: string;
   registration_number: string;
@@ -35,31 +37,31 @@ interface Vehicle {
   current_mileage?: number;
   ownership_document_url?: string;
 }
+
 interface ServiceInterval {
   id?: string;
   name: string;
   intervalKm: number;
   serviceType: string;
 }
+
 const VehicleDetail = () => {
-  const {
-    id
-  } = useParams();
+  const { id } = useParams();
   const navigate = useNavigate();
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
+  
   const [entries, setEntries] = useState<ServiceEntry[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<ServiceEntry | null>(null);
+  
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [formData, setFormData] = useState({
     date: "",
     type: "service" as "service" | "repair",
     mileage: "",
     workshop: "",
-    comments: ""
+    comments: "",
   });
   const [currentMileageInput, setCurrentMileageInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -72,34 +74,43 @@ const VehicleDetail = () => {
     name: "",
     intervalKm: ""
   });
+
   useEffect(() => {
     const fetchVehicle = async () => {
       if (!id) return;
-      const {
-        data,
-        error
-      } = await supabase.from('vehicles').select('*').eq('id', id).maybeSingle();
+      
+      const { data, error } = await supabase
+        .from('vehicles')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      
       if (error) {
         console.error('Error fetching vehicle:', error);
         return;
       }
-      setVehicle(data);
-      setCurrentMileageInput(data?.current_mileage?.toString() || "");
-    };
+      
+    setVehicle(data);
+    setCurrentMileageInput(data?.current_mileage?.toString() || "");
+  };
+
     const fetchServiceEntries = async () => {
       if (!id) return;
-      const {
-        data,
-        error
-      } = await supabase.from('service_entries').select('*').eq('vehicle_id', id).order('date', {
-        ascending: false
-      });
+      
+      const { data, error } = await supabase
+        .from('service_entries')
+        .select('*')
+        .eq('vehicle_id', id)
+        .order('date', { ascending: false });
+      
       if (error) {
         console.error('Error fetching service entries:', error);
         return;
       }
+      
       setEntries((data || []) as ServiceEntry[]);
     };
+
     fetchVehicle();
     fetchServiceEntries();
   }, [id]);
@@ -113,23 +124,12 @@ const VehicleDetail = () => {
   }, [id]);
 
   // Define default service intervals
-  const defaultServiceIntervals: ServiceInterval[] = [{
-    name: "Oljebyte",
-    intervalKm: 10000,
-    serviceType: "oil_change"
-  }, {
-    name: "Bromsinspection",
-    intervalKm: 15000,
-    serviceType: "brake_inspection"
-  }, {
-    name: "Däckrotation",
-    intervalKm: 8000,
-    serviceType: "tire_rotation"
-  }, {
-    name: "Luftfilter",
-    intervalKm: 12000,
-    serviceType: "air_filter"
-  }];
+  const defaultServiceIntervals: ServiceInterval[] = [
+    { name: "Oljebyte", intervalKm: 10000, serviceType: "oil_change" },
+    { name: "Bromsinspection", intervalKm: 15000, serviceType: "brake_inspection" },
+    { name: "Däckrotation", intervalKm: 8000, serviceType: "tire_rotation" },
+    { name: "Luftfilter", intervalKm: 12000, serviceType: "air_filter" },
+  ];
 
   // Combine default and custom intervals
   const serviceIntervals: ServiceInterval[] = [...defaultServiceIntervals, ...customServiceIntervals];
@@ -137,45 +137,40 @@ const VehicleDetail = () => {
   // Calculate service status for each interval
   const calculateServiceStatus = (interval: ServiceInterval) => {
     if (!vehicle?.current_mileage) {
-      return {
-        status: "unknown",
-        dueMileage: 0,
-        kmUntilDue: 0
-      };
+      return { status: "unknown", dueMileage: 0, kmUntilDue: 0 };
     }
 
     // Find the last service of this type
-    const lastService = entries.filter(entry => entry.type === "service").find(entry => entry.comments?.toLowerCase().includes(interval.serviceType.replace('_', ' ')) || entry.comments?.toLowerCase().includes(interval.name.toLowerCase()));
+    const lastService = entries
+      .filter(entry => entry.type === "service")
+      .find(entry => entry.comments?.toLowerCase().includes(interval.serviceType.replace('_', ' ')) || 
+                     entry.comments?.toLowerCase().includes(interval.name.toLowerCase()));
+
     const lastServiceMileage = lastService ? lastService.mileage : 0;
     const nextDueMileage = lastServiceMileage + interval.intervalKm;
     const kmUntilDue = nextDueMileage - vehicle.current_mileage;
+
     let status: string;
     if (kmUntilDue <= 0) {
       status = "overdue";
-    } else if (kmUntilDue <= 1000) {
-      // Due within 1000km
+    } else if (kmUntilDue <= 1000) { // Due within 1000km
       status = "due";
     } else {
       status = "upcoming";
     }
-    return {
-      status,
-      dueMileage: nextDueMileage,
-      kmUntilDue
-    };
+
+    return { status, dueMileage: nextDueMileage, kmUntilDue };
   };
+
   const serviceStatusData = serviceIntervals.map(interval => ({
     ...interval,
     ...calculateServiceStatus(interval)
   }));
+
   const handleAddEntry = async () => {
     if (formData.date && formData.mileage && formData.workshop && id) {
       try {
-        const {
-          data: {
-            user
-          }
-        } = await supabase.auth.getUser();
+        const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
           toast({
             title: "Fel",
@@ -184,16 +179,19 @@ const VehicleDetail = () => {
           });
           return;
         }
-        let receiptUrl = null;
 
+        let receiptUrl = null;
+        
         // Upload file if selected
         if (selectedFile) {
           setUploadingFile(true);
           const fileExt = selectedFile.name.split('.').pop();
           const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-          const {
-            error: uploadError
-          } = await supabase.storage.from('receipts').upload(fileName, selectedFile);
+          
+          const { error: uploadError } = await supabase.storage
+            .from('receipts')
+            .upload(fileName, selectedFile);
+
           if (uploadError) {
             console.error('Error uploading file:', uploadError);
             toast({
@@ -204,21 +202,24 @@ const VehicleDetail = () => {
             setUploadingFile(false);
             return;
           }
+
           receiptUrl = fileName;
           setUploadingFile(false);
         }
-        const {
-          error
-        } = await supabase.from('service_entries').insert({
-          vehicle_id: id,
-          user_id: user.id,
-          type: formData.type,
-          date: formData.date,
-          mileage: parseInt(formData.mileage),
-          workshop: formData.workshop,
-          comments: formData.comments || null,
-          receipt_url: receiptUrl
-        });
+
+        const { error } = await supabase
+          .from('service_entries')
+          .insert({
+            vehicle_id: id,
+            user_id: user.id,
+            type: formData.type,
+            date: formData.date,
+            mileage: parseInt(formData.mileage),
+            workshop: formData.workshop,
+            comments: formData.comments || null,
+            receipt_url: receiptUrl
+          });
+
         if (error) {
           console.error('Error saving entry:', error);
           toast({
@@ -228,39 +229,39 @@ const VehicleDetail = () => {
           });
           return;
         }
+
         toast({
           title: "Sparat",
-          description: "Underhållspost har lagts till"
+          description: "Underhållspost har lagts till",
         });
+
         fetchServiceEntries();
         setIsAddDialogOpen(false);
-        setFormData({
-          date: "",
-          type: "service",
-          mileage: "",
-          workshop: "",
-          comments: ""
-        });
+        setFormData({ date: "", type: "service", mileage: "", workshop: "", comments: "" });
         setSelectedFile(null);
       } catch (error) {
         console.error('Error in handleAddEntry:', error);
       }
     }
   };
+
   const fetchServiceEntries = async () => {
     if (!id) return;
-    const {
-      data,
-      error
-    } = await supabase.from('service_entries').select('*').eq('vehicle_id', id).order('date', {
-      ascending: false
-    });
+    
+    const { data, error } = await supabase
+      .from('service_entries')
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('date', { ascending: false });
+    
     if (error) {
       console.error('Error fetching service entries:', error);
       return;
     }
+    
     setEntries((data || []) as ServiceEntry[]);
   };
+
   const handleEditEntry = (entry: ServiceEntry) => {
     setEditingEntry(entry);
     setFormData({
@@ -273,25 +274,26 @@ const VehicleDetail = () => {
     setSelectedFile(null);
     setIsEditDialogOpen(true);
   };
+
   const handleUpdateEntry = async () => {
     if (!editingEntry || !formData.date || !formData.mileage || !formData.workshop) return;
+
     try {
       let receiptUrl = editingEntry.receipt_url;
-
+      
       // Upload new file if selected
       if (selectedFile) {
         setUploadingFile(true);
-        const {
-          data: {
-            user
-          }
-        } = await supabase.auth.getUser();
+        const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
+
         const fileExt = selectedFile.name.split('.').pop();
         const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-        const {
-          error: uploadError
-        } = await supabase.storage.from('receipts').upload(fileName, selectedFile);
+        
+        const { error: uploadError } = await supabase.storage
+          .from('receipts')
+          .upload(fileName, selectedFile);
+
         if (uploadError) {
           console.error('Error uploading file:', uploadError);
           toast({
@@ -307,68 +309,77 @@ const VehicleDetail = () => {
         if (editingEntry.receipt_url) {
           await supabase.storage.from('receipts').remove([editingEntry.receipt_url]);
         }
+
         receiptUrl = fileName;
         setUploadingFile(false);
       }
-      const {
-        error
-      } = await supabase.from('service_entries').update({
-        type: formData.type,
-        date: formData.date,
-        mileage: parseInt(formData.mileage),
-        workshop: formData.workshop,
-        comments: formData.comments || null,
-        receipt_url: receiptUrl
-      }).eq('id', editingEntry.id);
+
+      const { error } = await supabase
+        .from('service_entries')
+        .update({
+          type: formData.type,
+          date: formData.date,
+          mileage: parseInt(formData.mileage),
+          workshop: formData.workshop,
+          comments: formData.comments || null,
+          receipt_url: receiptUrl
+        })
+        .eq('id', editingEntry.id);
+
       if (error) {
         console.error('Error updating entry:', error);
         return;
       }
+
       fetchServiceEntries();
       setEditingEntry(null);
-      setFormData({
-        date: "",
-        type: "service",
-        mileage: "",
-        workshop: "",
-        comments: ""
-      });
+      setFormData({ date: "", type: "service", mileage: "", workshop: "", comments: "" });
       setSelectedFile(null);
       setIsEditDialogOpen(false);
+      
       toast({
         title: "Uppdaterat",
-        description: "Serviceposten har uppdaterats"
+        description: "Serviceposten har uppdaterats",
       });
     } catch (error) {
       console.error('Error in handleUpdateEntry:', error);
     }
   };
+
   const handleDeleteEntry = async (entryId: string) => {
     try {
       // Find the entry to get receipt_url
       const entryToDelete = entries.find(entry => entry.id === entryId);
-
+      
       // Delete receipt file if it exists
       if (entryToDelete?.receipt_url) {
         await supabase.storage.from('receipts').remove([entryToDelete.receipt_url]);
       }
-      const {
-        error
-      } = await supabase.from('service_entries').delete().eq('id', entryId);
+
+      const { error } = await supabase
+        .from('service_entries')
+        .delete()
+        .eq('id', entryId);
+
       if (error) {
         console.error('Error deleting entry:', error);
         return;
       }
+
       fetchServiceEntries();
     } catch (error) {
       console.error('Error in handleDeleteEntry:', error);
     }
   };
+
   const handleDeleteVehicle = async () => {
     if (!id) return;
-    const {
-      error
-    } = await supabase.from('vehicles').delete().eq('id', id);
+
+    const { error } = await supabase
+      .from('vehicles')
+      .delete()
+      .eq('id', id);
+
     if (error) {
       console.error('Error deleting vehicle:', error);
       toast({
@@ -378,19 +389,23 @@ const VehicleDetail = () => {
       });
       return;
     }
+
     toast({
       title: "Borttaget",
-      description: "Fordonet har tagits bort"
+      description: "Fordonet har tagits bort",
     });
+    
     navigate('/garage');
   };
+
   const handleUpdateCurrentMileage = async () => {
     if (!id || !currentMileageInput) return;
-    const {
-      error
-    } = await supabase.from('vehicles').update({
-      current_mileage: parseInt(currentMileageInput)
-    }).eq('id', id);
+
+    const { error } = await supabase
+      .from('vehicles')
+      .update({ current_mileage: parseInt(currentMileageInput) })
+      .eq('id', id);
+
     if (error) {
       console.error('Error updating current mileage:', error);
       toast({
@@ -400,42 +415,41 @@ const VehicleDetail = () => {
       });
       return;
     }
-    setVehicle(prev => prev ? {
-      ...prev,
-      current_mileage: parseInt(currentMileageInput)
-    } : null);
+
+    setVehicle(prev => prev ? { ...prev, current_mileage: parseInt(currentMileageInput) } : null);
+    
     toast({
       title: "Uppdaterat",
-      description: "Nuvarande miltal har uppdaterats"
+      description: "Nuvarande miltal har uppdaterats",
     });
   };
+
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       setSelectedFile(file);
     }
   };
+
   const handleOwnershipDocSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       setSelectedOwnershipDoc(file);
     }
   };
+
   const getReceiptUrl = async (receiptPath: string) => {
-    const {
-      data
-    } = await supabase.storage.from('receipts').createSignedUrl(receiptPath, 3600);
+    const { data } = await supabase.storage.from('receipts').createSignedUrl(receiptPath, 3600);
     return data?.signedUrl;
   };
+
   const uploadOwnershipDocument = async () => {
     if (!selectedOwnershipDoc || !id) return null;
+
     setUploadingOwnershipDoc(true);
+    
     try {
-      const {
-        data: {
-          user
-        }
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         toast({
           title: "Fel",
@@ -444,11 +458,14 @@ const VehicleDetail = () => {
         });
         return null;
       }
+
       const fileExt = selectedOwnershipDoc.name.split('.').pop();
       const fileName = `${user.id}/ownership_${Date.now()}.${fileExt}`;
-      const {
-        error: uploadError
-      } = await supabase.storage.from('receipts').upload(fileName, selectedOwnershipDoc);
+      
+      const { error: uploadError } = await supabase.storage
+        .from('receipts')
+        .upload(fileName, selectedOwnershipDoc);
+
       if (uploadError) {
         console.error('Error uploading ownership document:', uploadError);
         toast({
@@ -458,13 +475,16 @@ const VehicleDetail = () => {
         });
         return null;
       }
+
       return fileName;
     } finally {
       setUploadingOwnershipDoc(false);
     }
   };
+
   const handleUpdateOwnershipDocument = async () => {
     if (!selectedOwnershipDoc || !id) return;
+
     const newDocUrl = await uploadOwnershipDocument();
     if (!newDocUrl) return;
 
@@ -472,11 +492,12 @@ const VehicleDetail = () => {
     if (vehicle?.ownership_document_url) {
       await supabase.storage.from('receipts').remove([vehicle.ownership_document_url]);
     }
-    const {
-      error
-    } = await supabase.from('vehicles').update({
-      ownership_document_url: newDocUrl
-    }).eq('id', id);
+
+    const { error } = await supabase
+      .from('vehicles')
+      .update({ ownership_document_url: newDocUrl })
+      .eq('id', id);
+
     if (error) {
       console.error('Error updating ownership document:', error);
       toast({
@@ -486,16 +507,16 @@ const VehicleDetail = () => {
       });
       return;
     }
-    setVehicle(prev => prev ? {
-      ...prev,
-      ownership_document_url: newDocUrl
-    } : null);
+
+    setVehicle(prev => prev ? { ...prev, ownership_document_url: newDocUrl } : null);
     setSelectedOwnershipDoc(null);
+    
     toast({
       title: "Uppdaterat",
-      description: "Ägarbeviset har uppdaterats"
+      description: "Ägarbeviset har uppdaterats",
     });
   };
+
   const handleDeleteOwnershipDocument = async () => {
     if (!vehicle?.ownership_document_url || !id) return;
 
@@ -503,11 +524,11 @@ const VehicleDetail = () => {
     await supabase.storage.from('receipts').remove([vehicle.ownership_document_url]);
 
     // Update database
-    const {
-      error
-    } = await supabase.from('vehicles').update({
-      ownership_document_url: null
-    }).eq('id', id);
+    const { error } = await supabase
+      .from('vehicles')
+      .update({ ownership_document_url: null })
+      .eq('id', id);
+
     if (error) {
       console.error('Error deleting ownership document:', error);
       toast({
@@ -517,39 +538,33 @@ const VehicleDetail = () => {
       });
       return;
     }
-    setVehicle(prev => prev ? {
-      ...prev,
-      ownership_document_url: null
-    } : null);
+
+    setVehicle(prev => prev ? { ...prev, ownership_document_url: null } : null);
+    
     toast({
       title: "Borttaget",
-      description: "Ägarbeviset har tagits bort"
+      description: "Ägarbeviset har tagits bort",
     });
   };
+
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "due":
-        return "bg-amber-500/20 text-amber-400 border-amber-500/30";
-      case "overdue":
-        return "bg-destructive/20 text-destructive border-destructive/30";
-      case "upcoming":
-        return "bg-primary/20 text-primary border-primary/30";
-      default:
-        return "bg-muted text-muted-foreground";
+      case "due": return "bg-amber-500/20 text-amber-400 border-amber-500/30";
+      case "overdue": return "bg-destructive/20 text-destructive border-destructive/30";
+      case "upcoming": return "bg-primary/20 text-primary border-primary/30";
+      default: return "bg-muted text-muted-foreground";
     }
   };
+
   const getStatusText = (status: string) => {
     switch (status) {
-      case "due":
-        return "förfallen";
-      case "overdue":
-        return "försenad";
-      case "upcoming":
-        return "kommande";
-      default:
-        return status;
+      case "due": return "förfallen";
+      case "overdue": return "försenad";
+      case "upcoming": return "kommande";
+      default: return status;
     }
   };
+
   const handleAddServiceInterval = () => {
     if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm) {
       const newInterval: ServiceInterval = {
@@ -558,43 +573,54 @@ const VehicleDetail = () => {
         intervalKm: parseInt(serviceIntervalFormData.intervalKm),
         serviceType: serviceIntervalFormData.name.toLowerCase().replace(/\s+/g, '_')
       };
+      
       const updatedIntervals = [...customServiceIntervals, newInterval];
       setCustomServiceIntervals(updatedIntervals);
       localStorage.setItem(`serviceIntervals_${id}`, JSON.stringify(updatedIntervals));
-      setServiceIntervalFormData({
-        name: "",
-        intervalKm: ""
-      });
+      
+      setServiceIntervalFormData({ name: "", intervalKm: "" });
       setIsAddServiceIntervalDialogOpen(false);
+      
       toast({
         title: "Tillagt",
-        description: "Serviceintervall har lagts till"
+        description: "Serviceintervall har lagts till",
       });
     }
   };
+
   const handleDeleteServiceInterval = (intervalId: string) => {
     const updatedIntervals = customServiceIntervals.filter(interval => interval.id !== intervalId);
     setCustomServiceIntervals(updatedIntervals);
     localStorage.setItem(`serviceIntervals_${id}`, JSON.stringify(updatedIntervals));
+    
     toast({
       title: "Borttaget",
-      description: "Serviceintervall har tagits bort"
+      description: "Serviceintervall har tagits bort",
     });
   };
+
   if (!vehicle) {
-    return <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 flex items-center justify-center">
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-4"></div>
           <p className="text-white">Laddar fordonsdata...</p>
         </div>
-      </div>;
+      </div>
+    );
   }
-  return <div className="min-h-screen bg-background">
+
+  return (
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center h-16 space-x-4">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/garage")}>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => navigate("/garage")}
+            >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Tillbaka till garage
             </Button>
@@ -629,14 +655,27 @@ const VehicleDetail = () => {
               <CardContent className="space-y-3">
                 <div className="flex flex-col space-y-2">
                   <div className="flex items-center space-x-2">
-                    <Input type="number" placeholder="Ange nuvarande miltal" value={currentMileageInput} onChange={e => setCurrentMileageInput(e.target.value)} className="bg-background border-border flex-1" />
-                    <Button variant="gradient" size="sm" onClick={handleUpdateCurrentMileage} disabled={!currentMileageInput}>
+                    <Input
+                      type="number"
+                      placeholder="Ange nuvarande miltal"
+                      value={currentMileageInput}
+                      onChange={(e) => setCurrentMileageInput(e.target.value)}
+                      className="bg-background border-border flex-1"
+                    />
+                    <Button 
+                      variant="gradient" 
+                      size="sm" 
+                      onClick={handleUpdateCurrentMileage}
+                      disabled={!currentMileageInput}
+                    >
                       Spara
                     </Button>
                   </div>
-                  {vehicle?.current_mileage && <p className="text-sm text-muted-foreground">
+                  {vehicle?.current_mileage && (
+                    <p className="text-sm text-muted-foreground">
                       Nuvarande: {vehicle.current_mileage.toLocaleString()} mil ({(vehicle.current_mileage * 10).toLocaleString()} km)
-                    </p>}
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -650,43 +689,69 @@ const VehicleDetail = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {vehicle?.ownership_document_url ? <div className="space-y-3">
+                {vehicle?.ownership_document_url ? (
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
                       <div className="flex items-center">
                         <FileText className="h-4 w-4 text-muted-foreground mr-2" />
                         <span className="text-sm">Ägarbevis uppladdad</span>
                       </div>
                       <div className="flex space-x-2">
-                        <Button variant="ghost" size="sm" onClick={async () => {
-                      const url = await getReceiptUrl(vehicle.ownership_document_url!);
-                      if (url) window.open(url, '_blank');
-                    }}>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={async () => {
+                            const url = await getReceiptUrl(vehicle.ownership_document_url!);
+                            if (url) window.open(url, '_blank');
+                          }}
+                        >
                           Visa
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={handleDeleteOwnershipDocument}>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={handleDeleteOwnershipDocument}
+                        >
                           Ta bort
                         </Button>
                       </div>
                     </div>
-                  </div> : <div className="text-center text-muted-foreground">
+                  </div>
+                ) : (
+                  <div className="text-center text-muted-foreground">
                     <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm">Inget ägarbevis uppladdad</p>
-                  </div>}
+                  </div>
+                )}
                 
                 <div className="space-y-3">
                   <div className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
-                    <input type="file" accept="image/*,.pdf" onChange={handleOwnershipDocSelect} className="hidden" id="ownership-upload" />
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleOwnershipDocSelect}
+                      className="hidden"
+                      id="ownership-upload"
+                    />
                     <label htmlFor="ownership-upload" className="cursor-pointer">
                       <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                       <p className="text-sm text-muted-foreground">
-                        {selectedOwnershipDoc ? selectedOwnershipDoc.name : vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis" : "Klicka för att ladda upp ägarbevis"}
+                        {selectedOwnershipDoc ? selectedOwnershipDoc.name : (vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis" : "Klicka för att ladda upp ägarbevis")}
                       </p>
                     </label>
                   </div>
                   
-                  {selectedOwnershipDoc && <Button variant="gradient" size="sm" onClick={handleUpdateOwnershipDocument} disabled={uploadingOwnershipDoc} className="w-full">
-                      {uploadingOwnershipDoc ? "Laddar upp..." : vehicle?.ownership_document_url ? "Ersätt ägarbevis" : "Spara ägarbevis"}
-                    </Button>}
+                  {selectedOwnershipDoc && (
+                    <Button 
+                      variant="gradient" 
+                      size="sm" 
+                      onClick={handleUpdateOwnershipDocument}
+                      disabled={uploadingOwnershipDoc}
+                      className="w-full"
+                    >
+                      {uploadingOwnershipDoc ? "Laddar upp..." : (vehicle?.ownership_document_url ? "Ersätt ägarbevis" : "Spara ägarbevis")}
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -714,23 +779,34 @@ const VehicleDetail = () => {
                       <div className="space-y-4">
                         <div>
                           <Label htmlFor="service-name">Servicetyp</Label>
-                          <Input id="service-name" placeholder="t.ex. Växellådsolja" value={serviceIntervalFormData.name} onChange={e => setServiceIntervalFormData({
-                          ...serviceIntervalFormData,
-                          name: e.target.value
-                        })} className="bg-background border-border" />
+                          <Input
+                            id="service-name"
+                            placeholder="t.ex. Växellådsolja"
+                            value={serviceIntervalFormData.name}
+                            onChange={(e) => setServiceIntervalFormData({...serviceIntervalFormData, name: e.target.value})}
+                            className="bg-background border-border"
+                          />
                         </div>
                         <div>
                           <Label htmlFor="service-interval">Milintervall (mil)</Label>
-                          <Input id="service-interval" type="number" placeholder="t.ex. 6000" value={serviceIntervalFormData.intervalKm} onChange={e => setServiceIntervalFormData({
-                          ...serviceIntervalFormData,
-                          intervalKm: e.target.value
-                        })} className="bg-background border-border" />
+                          <Input
+                            id="service-interval"
+                            type="number"
+                            placeholder="t.ex. 6000"
+                            value={serviceIntervalFormData.intervalKm}
+                            onChange={(e) => setServiceIntervalFormData({...serviceIntervalFormData, intervalKm: e.target.value})}
+                            className="bg-background border-border"
+                          />
                         </div>
                         <div className="flex justify-end space-x-2">
                           <Button variant="ghost" onClick={() => setIsAddServiceIntervalDialogOpen(false)}>
                             Avbryt
                           </Button>
-                          <Button variant="gradient" onClick={handleAddServiceInterval} disabled={!serviceIntervalFormData.name || !serviceIntervalFormData.intervalKm}>
+                          <Button 
+                            variant="gradient" 
+                            onClick={handleAddServiceInterval}
+                            disabled={!serviceIntervalFormData.name || !serviceIntervalFormData.intervalKm}
+                          >
                             Lägg till
                           </Button>
                         </div>
@@ -744,11 +820,42 @@ const VehicleDetail = () => {
                   <p className="text-xs text-blue-700 mb-1">
                     💡 <strong>Tips:</strong> Behöver du hjälp att hitta serviceintervaller för ditt fordon?
                   </p>
-                  <a href={`https://www.car.info/sv-se/license-plate/S/${vehicle?.registration_number}#specs`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:text-blue-800 underline">
+                  <a 
+                    href={`https://www.car.info/sv-se/license-plate/S/${vehicle?.registration_number}#specs`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-blue-600 hover:text-blue-800 underline"
+                  >
                     Kolla på car.info för mer information
                   </a>
                 </div>
-                {serviceStatusData.map((interval, index) => {})}
+                {serviceStatusData.map((interval, index) => (
+                  <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">{interval.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {interval.status === "unknown" ? "Sätt nuvarande miltal för att se status" :
+                         interval.kmUntilDue <= 0 ? `${Math.abs(interval.kmUntilDue).toLocaleString()} mil (${(Math.abs(interval.kmUntilDue) * 10).toLocaleString()} km) försenat` :
+                         `${interval.kmUntilDue.toLocaleString()} mil (${(interval.kmUntilDue * 10).toLocaleString()} km) kvar`}
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Badge className={getStatusColor(interval.status)}>
+                        {getStatusText(interval.status)}
+                      </Badge>
+                      {interval.id && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteServiceInterval(interval.id!)}
+                          className="h-6 w-6 p-0 hover:bg-destructive/20"
+                        >
+                          <Trash2 className="h-3 w-3 text-destructive" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </CardContent>
             </Card>
           </div>
@@ -800,10 +907,7 @@ const VehicleDetail = () => {
                       </DialogDescription>
                     </DialogHeader>
                 
-                <Tabs value={formData.type} onValueChange={value => setFormData({
-                    ...formData,
-                    type: value as "service" | "repair"
-                  })}>
+                <Tabs value={formData.type} onValueChange={(value) => setFormData({...formData, type: value as "service" | "repair"})}>
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="service">Service</TabsTrigger>
                     <TabsTrigger value="repair">Reparation</TabsTrigger>
@@ -813,40 +917,59 @@ const VehicleDetail = () => {
                         <div className="grid grid-cols-2 gap-4">
                           <div>
                             <Label htmlFor="date">Datum</Label>
-                            <Input id="date" type="date" value={formData.date} onChange={e => setFormData({
-                            ...formData,
-                            date: e.target.value
-                          })} className="bg-background border-border" />
+                            <Input
+                              id="date"
+                              type="date"
+                              value={formData.date}
+                              onChange={(e) => setFormData({...formData, date: e.target.value})}
+                              className="bg-background border-border"
+                            />
                           </div>
                           <div>
                             <Label htmlFor="mileage">Miltal</Label>
-                            <Input id="mileage" type="number" placeholder="50000" value={formData.mileage} onChange={e => setFormData({
-                            ...formData,
-                            mileage: e.target.value
-                          })} className="bg-background border-border" />
+                            <Input
+                              id="mileage"
+                              type="number"
+                              placeholder="50000"
+                              value={formData.mileage}
+                              onChange={(e) => setFormData({...formData, mileage: e.target.value})}
+                              className="bg-background border-border"
+                            />
                           </div>
                         </div>
                         
                         <div>
                           <Label htmlFor="workshop">Verkstad</Label>
-                          <Input id="workshop" placeholder="Bilservice Center" value={formData.workshop} onChange={e => setFormData({
-                          ...formData,
-                          workshop: e.target.value
-                        })} className="bg-background border-border" />
+                          <Input
+                            id="workshop"
+                            placeholder="Bilservice Center"
+                            value={formData.workshop}
+                            onChange={(e) => setFormData({...formData, workshop: e.target.value})}
+                            className="bg-background border-border"
+                          />
                         </div>
                         
                         <div>
                           <Label htmlFor="comments">Kommentarer</Label>
-                          <Textarea id="comments" placeholder="Oljebyte, bytte luftfilter..." value={formData.comments} onChange={e => setFormData({
-                          ...formData,
-                          comments: e.target.value
-                        })} className="bg-background border-border" />
+                          <Textarea
+                            id="comments"
+                            placeholder="Oljebyte, bytte luftfilter..."
+                            value={formData.comments}
+                            onChange={(e) => setFormData({...formData, comments: e.target.value})}
+                            className="bg-background border-border"
+                          />
                         </div>
                         
                         <div>
                           <Label>Kvitto upload</Label>
                           <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
-                            <input type="file" accept="image/*,.pdf" onChange={handleFileSelect} className="hidden" id="receipt-upload" />
+                            <input
+                              type="file"
+                              accept="image/*,.pdf"
+                              onChange={handleFileSelect}
+                              className="hidden"
+                              id="receipt-upload"
+                            />
                             <label htmlFor="receipt-upload" className="cursor-pointer">
                               <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                               <p className="text-sm text-muted-foreground">
@@ -881,10 +1004,7 @@ const VehicleDetail = () => {
                   </DialogDescription>
                 </DialogHeader>
                 
-                <Tabs value={formData.type} onValueChange={value => setFormData({
-                ...formData,
-                type: value as "service" | "repair"
-              })}>
+                <Tabs value={formData.type} onValueChange={(value) => setFormData({...formData, type: value as "service" | "repair"})}>
                   <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="service">Service</TabsTrigger>
                     <TabsTrigger value="repair">Reparation</TabsTrigger>
@@ -894,43 +1014,62 @@ const VehicleDetail = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="edit-date">Datum</Label>
-                        <Input id="edit-date" type="date" value={formData.date} onChange={e => setFormData({
-                        ...formData,
-                        date: e.target.value
-                      })} className="bg-background border-border" />
+                        <Input
+                          id="edit-date"
+                          type="date"
+                          value={formData.date}
+                          onChange={(e) => setFormData({...formData, date: e.target.value})}
+                          className="bg-background border-border"
+                        />
                       </div>
                       <div>
                         <Label htmlFor="edit-mileage">Miltal</Label>
-                        <Input id="edit-mileage" type="number" placeholder="50000" value={formData.mileage} onChange={e => setFormData({
-                        ...formData,
-                        mileage: e.target.value
-                      })} className="bg-background border-border" />
+                        <Input
+                          id="edit-mileage"
+                          type="number"
+                          placeholder="50000"
+                          value={formData.mileage}
+                          onChange={(e) => setFormData({...formData, mileage: e.target.value})}
+                          className="bg-background border-border"
+                        />
                       </div>
                     </div>
                     
                     <div>
                       <Label htmlFor="edit-workshop">Verkstad</Label>
-                      <Input id="edit-workshop" placeholder="Bilservice Center" value={formData.workshop} onChange={e => setFormData({
-                      ...formData,
-                      workshop: e.target.value
-                    })} className="bg-background border-border" />
+                      <Input
+                        id="edit-workshop"
+                        placeholder="Bilservice Center"
+                        value={formData.workshop}
+                        onChange={(e) => setFormData({...formData, workshop: e.target.value})}
+                        className="bg-background border-border"
+                      />
                     </div>
                     
                     <div>
                       <Label htmlFor="edit-comments">Kommentarer</Label>
-                      <Textarea id="edit-comments" placeholder="Oljebyte, bytte luftfilter..." value={formData.comments} onChange={e => setFormData({
-                      ...formData,
-                      comments: e.target.value
-                    })} className="bg-background border-border" />
+                      <Textarea
+                        id="edit-comments"
+                        placeholder="Oljebyte, bytte luftfilter..."
+                        value={formData.comments}
+                        onChange={(e) => setFormData({...formData, comments: e.target.value})}
+                        className="bg-background border-border"
+                      />
                     </div>
                     <div>
                       <Label>Kvitto upload</Label>
                       <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
-                        <input type="file" accept="image/*,.pdf" onChange={handleFileSelect} className="hidden" id="edit-receipt-upload" />
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          onChange={handleFileSelect}
+                          className="hidden"
+                          id="edit-receipt-upload"
+                        />
                         <label htmlFor="edit-receipt-upload" className="cursor-pointer">
                           <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                           <p className="text-sm text-muted-foreground">
-                            {selectedFile ? selectedFile.name : editingEntry?.receipt_url ? "Nytt kvitto (ersätter nuvarande)" : "Klicka för att ladda upp kvitto"}
+                            {selectedFile ? selectedFile.name : (editingEntry?.receipt_url ? "Nytt kvitto (ersätter nuvarande)" : "Klicka för att ladda upp kvitto")}
                           </p>
                         </label>
                       </div>
@@ -950,7 +1089,8 @@ const VehicleDetail = () => {
             </Dialog>
 
             {/* Entries List */}
-            {entries.length === 0 ? <Card className="bg-gradient-card border-border shadow-card">
+            {entries.length === 0 ? (
+              <Card className="bg-gradient-card border-border shadow-card">
                 <CardContent className="text-center py-16">
                   <div className="mx-auto h-16 w-16 bg-muted rounded-full flex items-center justify-center mb-4">
                     <FileText className="h-8 w-8 text-muted-foreground" />
@@ -970,13 +1110,23 @@ const VehicleDetail = () => {
                     </DialogTrigger>
                   </Dialog>
                 </CardContent>
-              </Card> : <div className="space-y-4">
-                {entries.map(entry => <Card key={entry.id} className="bg-gradient-card border-border shadow-card">
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {entries.map((entry) => (
+                  <Card key={entry.id} className="bg-gradient-card border-border shadow-card">
                     <CardHeader>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-3">
-                          <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${entry.type === "service" ? "bg-primary/10 text-primary" : "bg-amber-500/10 text-amber-400"}`}>
-                            {entry.type === "service" ? <Wrench className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
+                          <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${
+                            entry.type === "service" 
+                              ? "bg-primary/10 text-primary" 
+                              : "bg-amber-500/10 text-amber-400"
+                          }`}>
+                            {entry.type === "service" ? 
+                              <Wrench className="h-5 w-5" /> : 
+                              <AlertCircle className="h-5 w-5" />
+                            }
                           </div>
                           <div>
                             <h3 className="font-semibold capitalize">{entry.type}</h3>
@@ -993,12 +1143,19 @@ const VehicleDetail = () => {
                             </div>
                             <p className="text-sm text-muted-foreground">
                               {entry.mileage.toLocaleString()} mil ({(entry.mileage * 10).toLocaleString()} km)
-                              {entry.receipt_url && <Button variant="ghost" size="sm" className="ml-2" onClick={async () => {
-                          const url = await getReceiptUrl(entry.receipt_url!);
-                          if (url) window.open(url, '_blank');
-                        }}>
+                              {entry.receipt_url && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="ml-2"
+                                  onClick={async () => {
+                                    const url = await getReceiptUrl(entry.receipt_url!);
+                                    if (url) window.open(url, '_blank');
+                                  }}
+                                >
                                   📄 Kvitto
-                                </Button>}
+                                </Button>
+                              )}
                             </p>
                           </div>
                           <DropdownMenu>
@@ -1012,7 +1169,10 @@ const VehicleDetail = () => {
                                 <Edit2 className="h-4 w-4 mr-2" />
                                 Redigera
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleDeleteEntry(entry.id)} className="text-destructive focus:text-destructive">
+                              <DropdownMenuItem 
+                                onClick={() => handleDeleteEntry(entry.id)}
+                                className="text-destructive focus:text-destructive"
+                              >
                                 <Trash2 className="h-4 w-4 mr-2" />
                                 Ta bort
                               </DropdownMenuItem>
@@ -1021,16 +1181,22 @@ const VehicleDetail = () => {
                         </div>
                       </div>
                     </CardHeader>
-                    {entry.comments && <CardContent>
+                    {entry.comments && (
+                      <CardContent>
                         <p className="text-sm text-muted-foreground">
                           {entry.comments}
                         </p>
-                      </CardContent>}
-                  </Card>)}
-              </div>}
+                      </CardContent>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </main>
-    </div>;
+    </div>
+  );
 };
+
 export default VehicleDetail;
