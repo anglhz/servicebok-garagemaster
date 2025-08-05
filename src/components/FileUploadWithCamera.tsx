@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Upload, Camera, X, Check } from "lucide-react";
+import { Upload, Camera, X, Check, FileText } from "lucide-react";
+import { DocumentScanner } from "./DocumentScanner";
 
 interface FileUploadWithCameraProps {
   onFileSelect: (file: File) => void;
@@ -21,6 +22,7 @@ export const FileUploadWithCamera = ({
   className = ""
 }: FileUploadWithCameraProps) => {
   const [showCamera, setShowCamera] = useState(false);
+  const [showDocumentScanner, setShowDocumentScanner] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -113,7 +115,7 @@ export const FileUploadWithCamera = ({
               {selectedFile ? selectedFile.name : placeholder}
             </p>
             
-            <div className="flex justify-center space-x-2">
+            <div className="flex justify-center space-x-2 flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -132,6 +134,16 @@ export const FileUploadWithCamera = ({
               >
                 <Camera className="h-4 w-4 mr-2" />
                 Fotografera
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowDocumentScanner(true)}
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Scanna dokument
               </Button>
             </div>
           </div>
@@ -189,6 +201,13 @@ export const FileUploadWithCamera = ({
           <canvas ref={canvasRef} className="hidden" />
         </DialogContent>
       </Dialog>
+
+      {/* Document Scanner */}
+      <DocumentScanner 
+        open={showDocumentScanner}
+        onOpenChange={setShowDocumentScanner}
+        onPDFGenerated={onFileSelect}
+      />
     </div>
   );
 };
