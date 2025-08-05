@@ -495,7 +495,7 @@ const Settings = () => {
                       variant="gradient" 
                       size="lg"
                       className="w-full sm:w-auto"
-                      onClick={() => window.open('https://paypal.me/yourusername', '_blank')}
+                      onClick={() => window.open('https://paypal.me/anglhz', '_blank')}
                     >
                       <Heart className="h-4 w-4 mr-2" />
                       Donera via PayPal
