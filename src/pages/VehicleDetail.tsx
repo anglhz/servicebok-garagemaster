@@ -42,6 +42,7 @@ interface ServiceInterval {
   id?: string;
   name: string;
   intervalKm: number;
+  intervalYears: number;
   serviceType: string;
 }
 
@@ -63,7 +64,6 @@ const VehicleDetail = () => {
     workshop: "",
     comments: "",
   });
-  const [currentMileageInput, setCurrentMileageInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [selectedOwnershipDoc, setSelectedOwnershipDoc] = useState<File | null>(null);
@@ -72,7 +72,8 @@ const VehicleDetail = () => {
   const [customServiceIntervals, setCustomServiceIntervals] = useState<ServiceInterval[]>([]);
   const [serviceIntervalFormData, setServiceIntervalFormData] = useState({
     name: "",
-    intervalKm: ""
+    intervalKm: "",
+    intervalYears: ""
   });
 
   useEffect(() => {
@@ -91,7 +92,6 @@ const VehicleDetail = () => {
       }
       
     setVehicle(data);
-    setCurrentMileageInput(data?.current_mileage?.toString() || "");
   };
 
     const fetchServiceEntries = async () => {
@@ -125,39 +125,6 @@ const VehicleDetail = () => {
 
   // Use only custom intervals
   const serviceIntervals: ServiceInterval[] = customServiceIntervals;
-
-  // Calculate service status for each interval
-  const calculateServiceStatus = (interval: ServiceInterval) => {
-    if (!vehicle?.current_mileage) {
-      return { status: "unknown", dueMileage: 0, kmUntilDue: 0 };
-    }
-
-    // Find the last service of this type
-    const lastService = entries
-      .filter(entry => entry.type === "service")
-      .find(entry => entry.comments?.toLowerCase().includes(interval.serviceType.replace('_', ' ')) || 
-                     entry.comments?.toLowerCase().includes(interval.name.toLowerCase()));
-
-    const lastServiceMileage = lastService ? lastService.mileage : 0;
-    const nextDueMileage = lastServiceMileage + interval.intervalKm;
-    const kmUntilDue = nextDueMileage - vehicle.current_mileage;
-
-    let status: string;
-    if (kmUntilDue <= 0) {
-      status = "overdue";
-    } else if (kmUntilDue <= 1000) { // Due within 1000km
-      status = "due";
-    } else {
-      status = "upcoming";
-    }
-
-    return { status, dueMileage: nextDueMileage, kmUntilDue };
-  };
-
-  const serviceStatusData = serviceIntervals.map(interval => ({
-    ...interval,
-    ...calculateServiceStatus(interval)
-  }));
 
   const handleAddEntry = async () => {
     if (formData.date && formData.mileage && formData.workshop && id) {
@@ -390,31 +357,6 @@ const VehicleDetail = () => {
     navigate('/garage');
   };
 
-  const handleUpdateCurrentMileage = async () => {
-    if (!id || !currentMileageInput) return;
-
-    const { error } = await supabase
-      .from('vehicles')
-      .update({ current_mileage: parseInt(currentMileageInput) })
-      .eq('id', id);
-
-    if (error) {
-      console.error('Error updating current mileage:', error);
-      toast({
-        title: "Fel",
-        description: "Kunde inte uppdatera nuvarande miltal",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setVehicle(prev => prev ? { ...prev, current_mileage: parseInt(currentMileageInput) } : null);
-    
-    toast({
-      title: "Uppdaterat",
-      description: "Nuvarande miltal har uppdaterats",
-    });
-  };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -539,30 +481,14 @@ const VehicleDetail = () => {
     });
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "due": return "bg-amber-500/20 text-amber-400 border-amber-500/30";
-      case "overdue": return "bg-destructive/20 text-destructive border-destructive/30";
-      case "upcoming": return "bg-primary/20 text-primary border-primary/30";
-      default: return "bg-muted text-muted-foreground";
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case "due": return "förfallen";
-      case "overdue": return "försenad";
-      case "upcoming": return "kommande";
-      default: return status;
-    }
-  };
 
   const handleAddServiceInterval = () => {
-    if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm) {
+    if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm && serviceIntervalFormData.intervalYears) {
       const newInterval: ServiceInterval = {
         id: Date.now().toString(),
         name: serviceIntervalFormData.name,
         intervalKm: parseInt(serviceIntervalFormData.intervalKm),
+        intervalYears: parseInt(serviceIntervalFormData.intervalYears),
         serviceType: serviceIntervalFormData.name.toLowerCase().replace(/\s+/g, '_')
       };
       
@@ -570,7 +496,7 @@ const VehicleDetail = () => {
       setCustomServiceIntervals(updatedIntervals);
       localStorage.setItem(`serviceIntervals_${id}`, JSON.stringify(updatedIntervals));
       
-      setServiceIntervalFormData({ name: "", intervalKm: "" });
+      setServiceIntervalFormData({ name: "", intervalKm: "", intervalYears: "" });
       setIsAddServiceIntervalDialogOpen(false);
       
       toast({
@@ -636,42 +562,6 @@ const VehicleDetail = () => {
           {/* Service Intervals */}
           <div className="lg:col-span-1 space-y-6">
             
-            {/* Current Mileage Card */}
-            <Card className="bg-gradient-card border-border shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Wrench className="h-5 w-5 mr-2 text-primary" />
-                  Nuvarande miltal
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex flex-col space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <Input
-                      type="number"
-                      placeholder="Ange nuvarande miltal"
-                      value={currentMileageInput}
-                      onChange={(e) => setCurrentMileageInput(e.target.value)}
-                      className="bg-background border-border flex-1"
-                    />
-                    <Button 
-                      variant="gradient" 
-                      size="sm" 
-                      onClick={handleUpdateCurrentMileage}
-                      disabled={!currentMileageInput}
-                    >
-                      Spara
-                    </Button>
-                  </div>
-                  {vehicle?.current_mileage && (
-                    <p className="text-sm text-muted-foreground">
-                      Nuvarande: {vehicle.current_mileage.toLocaleString()} mil ({(vehicle.current_mileage * 10).toLocaleString()} km)
-                    </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
             {/* Ownership Document Card */}
             <Card className="bg-gradient-card border-border shadow-card">
               <CardHeader>
@@ -790,6 +680,17 @@ const VehicleDetail = () => {
                             className="bg-background border-border"
                           />
                         </div>
+                        <div>
+                          <Label htmlFor="service-interval-years">Årsintervall (år)</Label>
+                          <Input
+                            id="service-interval-years"
+                            type="number"
+                            placeholder="t.ex. 2"
+                            value={serviceIntervalFormData.intervalYears}
+                            onChange={(e) => setServiceIntervalFormData({...serviceIntervalFormData, intervalYears: e.target.value})}
+                            className="bg-background border-border"
+                          />
+                        </div>
                         <div className="flex justify-end space-x-2">
                           <Button variant="ghost" onClick={() => setIsAddServiceIntervalDialogOpen(false)}>
                             Avbryt
@@ -797,7 +698,7 @@ const VehicleDetail = () => {
                           <Button 
                             variant="gradient" 
                             onClick={handleAddServiceInterval}
-                            disabled={!serviceIntervalFormData.name || !serviceIntervalFormData.intervalKm}
+                            disabled={!serviceIntervalFormData.name || !serviceIntervalFormData.intervalKm || !serviceIntervalFormData.intervalYears}
                           >
                             Lägg till
                           </Button>
@@ -821,20 +722,15 @@ const VehicleDetail = () => {
                     Kolla på car.info för mer information
                   </a>
                 </div>
-                {serviceStatusData.map((interval, index) => (
+                {serviceIntervals.map((interval, index) => (
                   <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
                     <div className="flex-1">
                       <p className="font-medium text-sm">{interval.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {interval.status === "unknown" ? "Sätt nuvarande miltal för att se status" :
-                         interval.kmUntilDue <= 0 ? `${Math.abs(interval.kmUntilDue).toLocaleString()} mil (${(Math.abs(interval.kmUntilDue) * 10).toLocaleString()} km) försenat` :
-                         `${interval.kmUntilDue.toLocaleString()} mil (${(interval.kmUntilDue * 10).toLocaleString()} km) kvar`}
+                        {interval.intervalKm.toLocaleString()} mil ({(interval.intervalKm * 10).toLocaleString()} km) / {interval.intervalYears} år
                       </p>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <Badge className={getStatusColor(interval.status)}>
-                        {getStatusText(interval.status)}
-                      </Badge>
                       {interval.id && (
                         <Button
                           variant="ghost"
