@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { FileUploadWithCamera } from "@/components/FileUploadWithCamera";
 
 interface ServiceEntry {
   id: string;
@@ -407,19 +408,7 @@ const VehicleDetail = () => {
   };
 
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-    }
-  };
-
-  const handleOwnershipDocSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setSelectedOwnershipDoc(file);
-    }
-  };
+  // File select functions are now handled by FileUploadWithCamera component
 
   const getReceiptUrl = async (receiptPath: string) => {
     const { data } = await supabase.storage.from('receipts').createSignedUrl(receiptPath, 3600);
@@ -743,21 +732,13 @@ const VehicleDetail = () => {
                 )}
                 
                 <div className="space-y-3">
-                  <div className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
-                    <input
-                      type="file"
-                      accept="image/*,.pdf"
-                      onChange={handleOwnershipDocSelect}
-                      className="hidden"
-                      id="ownership-upload"
-                    />
-                    <label htmlFor="ownership-upload" className="cursor-pointer">
-                      <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">
-                        {selectedOwnershipDoc ? selectedOwnershipDoc.name : (vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis" : "Klicka för att ladda upp ägarbevis")}
-                      </p>
-                    </label>
-                  </div>
+                  <FileUploadWithCamera
+                    onFileSelect={(file) => setSelectedOwnershipDoc(file)}
+                    selectedFile={selectedOwnershipDoc}
+                    accept="image/*,.pdf"
+                    label=""
+                    placeholder={vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis eller fotografera" : "Ladda upp ägarbevis eller fotografera"}
+                  />
                   
                   {selectedOwnershipDoc && (
                     <Button 
@@ -1103,24 +1084,13 @@ const VehicleDetail = () => {
                           />
                         </div>
                         
-                        <div>
-                          <Label>Kvitto upload</Label>
-                          <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
-                            <input
-                              type="file"
-                              accept="image/*,.pdf"
-                              onChange={handleFileSelect}
-                              className="hidden"
-                              id="receipt-upload"
-                            />
-                            <label htmlFor="receipt-upload" className="cursor-pointer">
-                              <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                              <p className="text-sm text-muted-foreground">
-                                {selectedFile ? selectedFile.name : "Klicka för att ladda upp kvitto"}
-                              </p>
-                            </label>
-                          </div>
-                        </div>
+                        <FileUploadWithCamera
+                          onFileSelect={(file) => setSelectedFile(file)}
+                          selectedFile={selectedFile}
+                          accept="image/*,.pdf"
+                          label="Kvitto"
+                          placeholder="Ladda upp kvitto eller fotografera"
+                        />
                         
                         <div className="flex justify-end space-x-2">
                           <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
@@ -1199,24 +1169,13 @@ const VehicleDetail = () => {
                         className="bg-background border-border"
                       />
                     </div>
-                    <div>
-                      <Label>Kvitto upload</Label>
-                      <div className="mt-2 border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 transition-colors">
-                        <input
-                          type="file"
-                          accept="image/*,.pdf"
-                          onChange={handleFileSelect}
-                          className="hidden"
-                          id="edit-receipt-upload"
-                        />
-                        <label htmlFor="edit-receipt-upload" className="cursor-pointer">
-                          <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">
-                            {selectedFile ? selectedFile.name : (editingEntry?.receipt_url ? "Nytt kvitto (ersätter nuvarande)" : "Klicka för att ladda upp kvitto")}
-                          </p>
-                        </label>
-                      </div>
-                    </div>
+                    <FileUploadWithCamera
+                      onFileSelect={(file) => setSelectedFile(file)}
+                      selectedFile={selectedFile}
+                      accept="image/*,.pdf"
+                      label="Kvitto"
+                      placeholder={editingEntry?.receipt_url ? "Nytt kvitto (ersätter nuvarande) eller fotografera" : "Ladda upp kvitto eller fotografera"}
+                    />
                     
                     <div className="flex justify-end space-x-2">
                       <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>
