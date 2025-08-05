@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
-import { FileUploadWithCamera } from "@/components/FileUploadWithCamera";
+import { FileUpload } from "@/components/FileUpload";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
 
 interface ServiceEntry {
@@ -753,12 +753,12 @@ const VehicleDetail = () => {
                 )}
                 
                 <div className="space-y-3">
-                  <FileUploadWithCamera
+                  <FileUpload
                     onFileSelect={(file) => setSelectedOwnershipDoc(file)}
                     selectedFile={selectedOwnershipDoc}
                     accept="image/*,.pdf"
                     label=""
-                    placeholder={vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis eller fotografera" : "Ladda upp ägarbevis eller fotografera"}
+                    placeholder={vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis" : "Ladda upp ägarbevis"}
                   />
                   
                   {selectedOwnershipDoc && (
@@ -1105,12 +1105,12 @@ const VehicleDetail = () => {
                           />
                         </div>
                         
-                        <FileUploadWithCamera
+                        <FileUpload
                           onFileSelect={(file) => setSelectedFile(file)}
                           selectedFile={selectedFile}
                           accept="image/*,.pdf"
                           label="Kvitto"
-                          placeholder="Ladda upp kvitto eller fotografera"
+                          placeholder="Ladda upp kvitto"
                         />
                         
                         <div className="flex justify-end space-x-2">
@@ -1190,12 +1190,12 @@ const VehicleDetail = () => {
                         className="bg-background border-border"
                       />
                     </div>
-                    <FileUploadWithCamera
+                    <FileUpload
                       onFileSelect={(file) => setSelectedFile(file)}
                       selectedFile={selectedFile}
                       accept="image/*,.pdf"
                       label="Kvitto"
-                      placeholder={editingEntry?.receipt_url ? "Nytt kvitto (ersätter nuvarande) eller fotografera" : "Ladda upp kvitto eller fotografera"}
+                      placeholder={editingEntry?.receipt_url ? "Nytt kvitto (ersätter nuvarande)" : "Ladda upp kvitto"}
                     />
                     
                     <div className="flex justify-end space-x-2">
