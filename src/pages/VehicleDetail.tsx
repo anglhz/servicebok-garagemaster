@@ -46,6 +46,18 @@ interface ServiceInterval {
   serviceType: string;
 }
 
+interface EngineOil {
+  id: string;
+  vehicle_id: string;
+  user_id: string;
+  oil_type: string;
+  volume: number;
+  brand?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 const VehicleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -74,6 +86,14 @@ const VehicleDetail = () => {
     name: "",
     intervalKm: "",
     intervalYears: ""
+  });
+  const [engineOils, setEngineOils] = useState<EngineOil[]>([]);
+  const [isAddEngineOilDialogOpen, setIsAddEngineOilDialogOpen] = useState(false);
+  const [engineOilFormData, setEngineOilFormData] = useState({
+    oil_type: "",
+    volume: "",
+    brand: "",
+    notes: ""
   });
 
   useEffect(() => {
@@ -111,8 +131,26 @@ const VehicleDetail = () => {
       setEntries((data || []) as ServiceEntry[]);
     };
 
+    const fetchEngineOils = async () => {
+      if (!id) return;
+      
+      const { data, error } = await supabase
+        .from('engine_oils')
+        .select('*')
+        .eq('vehicle_id', id)
+        .order('created_at', { ascending: false });
+      
+      if (error) {
+        console.error('Error fetching engine oils:', error);
+        return;
+      }
+      
+      setEngineOils((data || []) as EngineOil[]);
+    };
+
     fetchVehicle();
     fetchServiceEntries();
+    fetchEngineOils();
   }, [id]);
 
   // Load custom service intervals from localStorage
@@ -518,6 +556,93 @@ const VehicleDetail = () => {
     });
   };
 
+  const handleAddEngineOil = async () => {
+    if (engineOilFormData.oil_type && engineOilFormData.volume && id) {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          toast({
+            title: "Fel",
+            description: "Du måste vara inloggad",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        const { error } = await supabase
+          .from('engine_oils')
+          .insert({
+            vehicle_id: id,
+            user_id: user.id,
+            oil_type: engineOilFormData.oil_type,
+            volume: parseFloat(engineOilFormData.volume),
+            brand: engineOilFormData.brand || null,
+            notes: engineOilFormData.notes || null
+          });
+
+        if (error) {
+          console.error('Error saving engine oil:', error);
+          toast({
+            title: "Fel",
+            description: "Kunde inte spara motorvätska",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        toast({
+          title: "Sparat",
+          description: "Motorvätska har lagts till",
+        });
+
+        fetchEngineOils();
+        setIsAddEngineOilDialogOpen(false);
+        setEngineOilFormData({ oil_type: "", volume: "", brand: "", notes: "" });
+      } catch (error) {
+        console.error('Error in handleAddEngineOil:', error);
+      }
+    }
+  };
+
+  const fetchEngineOils = async () => {
+    if (!id) return;
+    
+    const { data, error } = await supabase
+      .from('engine_oils')
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching engine oils:', error);
+      return;
+    }
+    
+    setEngineOils((data || []) as EngineOil[]);
+  };
+
+  const handleDeleteEngineOil = async (oilId: string) => {
+    try {
+      const { error } = await supabase
+        .from('engine_oils')
+        .delete()
+        .eq('id', oilId);
+
+      if (error) {
+        console.error('Error deleting engine oil:', error);
+        return;
+      }
+
+      fetchEngineOils();
+      toast({
+        title: "Borttaget",
+        description: "Motorvätska har tagits bort",
+      });
+    } catch (error) {
+      console.error('Error in handleDeleteEngineOil:', error);
+    }
+  };
+
   if (!vehicle) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 flex items-center justify-center">
@@ -745,6 +870,120 @@ const VehicleDetail = () => {
                     </div>
                   </div>
                 ))}
+              </CardContent>
+            </Card>
+
+            {/* Engine Oils Card */}
+            <Card className="bg-gradient-card border-border shadow-card">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <Wrench className="h-5 w-5 mr-2 text-primary" />
+                    Motorvätskor
+                  </div>
+                  <Dialog open={isAddEngineOilDialogOpen} onOpenChange={setIsAddEngineOilDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="ghost" size="sm">
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="bg-card border-border max-w-md">
+                      <DialogHeader>
+                        <DialogTitle>Lägg till motorvätska</DialogTitle>
+                        <DialogDescription>
+                          Lägg till en motorvätska för ditt fordon.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="oil-type">Typ (t.ex. 5W30, 5W20)</Label>
+                          <Input
+                            id="oil-type"
+                            placeholder="5W30"
+                            value={engineOilFormData.oil_type}
+                            onChange={(e) => setEngineOilFormData({...engineOilFormData, oil_type: e.target.value})}
+                            className="bg-background border-border"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="oil-volume">Volym (liter)</Label>
+                          <Input
+                            id="oil-volume"
+                            type="number"
+                            step="0.1"
+                            placeholder="4.5"
+                            value={engineOilFormData.volume}
+                            onChange={(e) => setEngineOilFormData({...engineOilFormData, volume: e.target.value})}
+                            className="bg-background border-border"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="oil-brand">Märke (valfritt)</Label>
+                          <Input
+                            id="oil-brand"
+                            placeholder="Castrol, Shell, etc."
+                            value={engineOilFormData.brand}
+                            onChange={(e) => setEngineOilFormData({...engineOilFormData, brand: e.target.value})}
+                            className="bg-background border-border"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="oil-notes">Anteckningar (valfritt)</Label>
+                          <Textarea
+                            id="oil-notes"
+                            placeholder="Syntetisk olja, godkänd för BMW..."
+                            value={engineOilFormData.notes}
+                            onChange={(e) => setEngineOilFormData({...engineOilFormData, notes: e.target.value})}
+                            className="bg-background border-border"
+                          />
+                        </div>
+                        <div className="flex justify-end space-x-2">
+                          <Button variant="ghost" onClick={() => setIsAddEngineOilDialogOpen(false)}>
+                            Avbryt
+                          </Button>
+                          <Button 
+                            variant="gradient" 
+                            onClick={handleAddEngineOil}
+                            disabled={!engineOilFormData.oil_type || !engineOilFormData.volume}
+                          >
+                            Lägg till
+                          </Button>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {engineOils.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-4">
+                    <p className="text-sm">Inga motorvätskor tillagda ännu</p>
+                  </div>
+                ) : (
+                  engineOils.map((oil) => (
+                    <div key={oil.id} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{oil.oil_type}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {oil.volume}L{oil.brand && ` • ${oil.brand}`}
+                        </p>
+                        {oil.notes && (
+                          <p className="text-xs text-muted-foreground mt-1">{oil.notes}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteEngineOil(oil.id)}
+                          className="h-6 w-6 p-0 hover:bg-destructive/20"
+                        >
+                          <Trash2 className="h-3 w-3 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </CardContent>
             </Card>
           </div>

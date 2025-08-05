@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      engine_oils: {
+        Row: {
+          brand: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          oil_type: string
+          updated_at: string
+          user_id: string
+          vehicle_id: string
+          volume: number
+        }
+        Insert: {
+          brand?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          oil_type: string
+          updated_at?: string
+          user_id: string
+          vehicle_id: string
+          volume: number
+        }
+        Update: {
+          brand?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          oil_type?: string
+          updated_at?: string
+          user_id?: string
+          vehicle_id?: string
+          volume?: number
+        }
+        Relationships: []
+      }
       service_entries: {
         Row: {
           comments: string | null
