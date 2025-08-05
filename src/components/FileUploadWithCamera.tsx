@@ -1,7 +1,11 @@
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Upload, Camera, X, Check } from "lucide-react";
+import { Upload, Camera, X, Check, AlertTriangle } from "lucide-react";
+import { fileUploadSchema } from "@/lib/validation";
+import { logSecureError } from "@/lib/security";
+import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 interface FileUploadWithCameraProps {
   onFileSelect: (file: File) => void;
@@ -20,8 +24,10 @@ export const FileUploadWithCamera = ({
   placeholder = "Klicka för att ladda upp eller fotografera",
   className = ""
 }: FileUploadWithCameraProps) => {
+  const { toast } = useToast();
   const [showCamera, setShowCamera] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -57,33 +63,67 @@ export const FileUploadWithCamera = ({
     setShowCamera(false);
   };
 
+  const validateFile = (file: File): boolean => {
+    try {
+      fileUploadSchema.parse({ file });
+      setValidationError(null);
+      return true;
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        const errorMessage = error.issues[0]?.message || 'Ogiltig fil';
+        setValidationError(errorMessage);
+        toast({
+          title: "Filvalidering misslyckades",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
+      return false;
+    }
+  };
+
   const capturePhoto = () => {
     if (!videoRef.current || !canvasRef.current) return;
 
-    const video = videoRef.current;
-    const canvas = canvasRef.current;
-    const context = canvas.getContext('2d');
+    try {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      const context = canvas.getContext('2d');
 
-    if (!context) return;
+      if (!context) return;
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const file = new File([blob], `photo_${Date.now()}.jpg`, { type: 'image/jpeg' });
-        onFileSelect(file);
-        stopCamera();
-      }
-    }, 'image/jpeg', 0.8);
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const file = new File([blob], `photo_${Date.now()}.jpg`, { type: 'image/jpeg' });
+          if (validateFile(file)) {
+            onFileSelect(file);
+            stopCamera();
+          }
+        }
+      }, 'image/jpeg', 0.8);
+    } catch (error) {
+      logSecureError(error, 'capturePhoto');
+      toast({
+        title: "Fel vid fotografering",
+        description: "Kunde inte ta foto. Försök igen.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      onFileSelect(file);
+      if (validateFile(file)) {
+        onFileSelect(file);
+      }
     }
+    // Reset input value to allow selecting the same file again
+    event.target.value = "";
   };
 
   return (
@@ -96,38 +136,42 @@ export const FileUploadWithCamera = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept={accept}
+            accept="image/*,application/pdf,.txt,.doc,.docx"
             onChange={handleFileSelect}
-            className="hidden"
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            aria-label="Välj fil"
           />
-          
-          <div className="space-y-3">
-            <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
-            <p className="text-xs sm:text-sm text-muted-foreground px-2">
-              {selectedFile ? selectedFile.name : placeholder}
-            </p>
-            
-            <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-2 gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                Välj fil
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={startCamera}
-              >
-                <Camera className="h-4 w-4 mr-2" />
-                Fotografera
-              </Button>
+          <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+          <p className="text-sm text-muted-foreground text-center">
+            {placeholder}
+          </p>
+          {validationError && (
+            <div className="flex items-center gap-1 text-xs text-destructive mt-2">
+              <AlertTriangle className="h-3 w-3" />
+              {validationError}
             </div>
+          )}
+          
+          <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-2 gap-2 mt-4">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              Välj fil
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={startCamera}
+            >
+              <Camera className="h-4 w-4 mr-2" />
+              Fotografera
+            </Button>
           </div>
         </div>
 

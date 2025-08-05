@@ -1,100 +1,130 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Car, Mail, Lock } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Car, Mail, Lock, Eye, EyeOff, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useToast } from "@/hooks/use-toast";
+import { useSecureAuth } from "@/hooks/useSecureAuth";
+import { authSchema, sanitizeInput } from "@/lib/validation";
+import { z } from "zod";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const { user, loading, signIn, signUp } = useSecureAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (user && !loading) {
+      navigate("/garage");
+    }
+  }, [user, loading, navigate]);
+
+  const validateForm = (isSignUp: boolean = false) => {
+    const errors: {[key: string]: string} = {};
+    
+    try {
+      const schema = isSignUp ? authSchema.signUp : authSchema.signIn;
+      schema.parse({ email, password });
+      setValidationErrors({});
+      return true;
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        error.issues.forEach((issue) => {
+          errors[issue.path[0] as string] = issue.message;
+        });
+        setValidationErrors(errors);
+      }
+      return false;
+    }
+  };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    
+    if (!validateForm(false)) {
+      return;
+    }
 
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        toast({
-          title: "Inloggningsfel",
-          description: error.message === "Invalid login credentials" 
-            ? "Felaktig email eller lösenord" 
-            : error.message,
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (data.user) {
-        toast({
-          title: "Välkommen tillbaka!",
-          description: "Du är nu inloggad",
-        });
-        navigate("/garage");
-      }
-    } catch (error) {
-      toast({
-        title: "Inloggningsfel",
-        description: "Ett oväntat fel inträffade. Försök igen.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
+    setAuthLoading(true);
+    
+    // Sanitize inputs
+    const sanitizedEmail = sanitizeInput(email);
+    const sanitizedPassword = sanitizeInput(password);
+    
+    const result = await signIn(sanitizedEmail, sanitizedPassword);
+    
+    setAuthLoading(false);
+    
+    // Clear form on success
+    if (result.success) {
+      setEmail("");
+      setPassword("");
+      setValidationErrors({});
     }
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    
+    if (!validateForm(true)) {
+      return;
+    }
 
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/garage`
-        }
-      });
-
-      if (error) {
-        toast({
-          title: "Registreringsfel",
-          description: error.message === "User already registered"
-            ? "Användaren är redan registrerad"
-            : error.message,
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (data.user) {
-        toast({
-          title: "Konto skapat!",
-          description: "Kontrollera din email för att bekräfta ditt konto",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Registreringsfel",
-        description: "Ett oväntat fel inträffade. Försök igen.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
+    setAuthLoading(true);
+    
+    // Sanitize inputs
+    const sanitizedEmail = sanitizeInput(email);
+    const sanitizedPassword = sanitizeInput(password);
+    
+    const result = await signUp(sanitizedEmail, sanitizedPassword);
+    
+    setAuthLoading(false);
+    
+    // Clear form on success
+    if (result.success) {
+      setEmail("");
+      setPassword("");
+      setValidationErrors({});
     }
   };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = sanitizeInput(e.target.value);
+    setEmail(value);
+    
+    // Clear validation error when user starts typing
+    if (validationErrors.email) {
+      setValidationErrors(prev => ({ ...prev, email: "" }));
+    }
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value; // Don't sanitize password input to preserve special characters
+    setPassword(value);
+    
+    // Clear validation error when user starts typing
+    if (validationErrors.password) {
+      setValidationErrors(prev => ({ ...prev, password: "" }));
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Laddar...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
@@ -111,7 +141,10 @@ const Login = () => {
 
         <Card className="bg-gradient-card border-border shadow-card">
           <CardHeader className="text-center">
-            <CardTitle className="text-xl">Välkommen</CardTitle>
+            <CardTitle className="text-xl flex items-center justify-center gap-2">
+              <Shield className="h-5 w-5" />
+              Säker inloggning
+            </CardTitle>
             <CardDescription>
               Logga in eller skapa ett nytt konto
             </CardDescription>
@@ -134,11 +167,16 @@ const Login = () => {
                         type="email"
                         placeholder="din@email.se"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10"
+                        onChange={handleEmailChange}
+                        className={`pl-10 ${validationErrors.email ? 'border-destructive' : ''}`}
                         required
+                        autoComplete="email"
+                        maxLength={255}
                       />
                     </div>
+                    {validationErrors.email && (
+                      <p className="text-sm text-destructive">{validationErrors.email}</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signin-password">Lösenord</Label>
@@ -146,17 +184,34 @@ const Login = () => {
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signin-password"
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         placeholder="Ditt lösenord"
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10"
+                        onChange={handlePasswordChange}
+                        className={`pl-10 pr-10 ${validationErrors.password ? 'border-destructive' : ''}`}
                         required
+                        autoComplete="current-password"
+                        maxLength={255}
                       />
+                      <button
+                        type="button"
+                        className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Dölj lösenord" : "Visa lösenord"}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
                     </div>
+                    {validationErrors.password && (
+                      <p className="text-sm text-destructive">{validationErrors.password}</p>
+                    )}
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Loggar in..." : "Logga in"}
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    disabled={authLoading || loading}
+                  >
+                    {authLoading ? "Loggar in..." : "Logga in"}
                   </Button>
                 </form>
               </TabsContent>
@@ -172,11 +227,16 @@ const Login = () => {
                         type="email"
                         placeholder="din@email.se"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10"
+                        onChange={handleEmailChange}
+                        className={`pl-10 ${validationErrors.email ? 'border-destructive' : ''}`}
                         required
+                        autoComplete="email"
+                        maxLength={255}
                       />
                     </div>
+                    {validationErrors.email && (
+                      <p className="text-sm text-destructive">{validationErrors.email}</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Lösenord</Label>
@@ -184,18 +244,44 @@ const Login = () => {
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-password"
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         placeholder="Välj ett säkert lösenord"
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10"
+                        onChange={handlePasswordChange}
+                        className={`pl-10 pr-10 ${validationErrors.password ? 'border-destructive' : ''}`}
                         required
-                        minLength={6}
+                        autoComplete="new-password"
+                        maxLength={128}
                       />
+                      <button
+                        type="button"
+                        className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Dölj lösenord" : "Visa lösenord"}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    {validationErrors.password && (
+                      <p className="text-sm text-destructive">{validationErrors.password}</p>
+                    )}
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p>Lösenordet måste innehålla:</p>
+                      <ul className="list-disc list-inside space-y-0.5 ml-2">
+                        <li>Minst 8 tecken</li>
+                        <li>En stor bokstav (A-Z)</li>
+                        <li>En liten bokstav (a-z)</li>
+                        <li>En siffra (0-9)</li>
+                        <li>Ett specialtecken (@$!%*?&)</li>
+                      </ul>
                     </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Skapar konto..." : "Skapa konto"}
+                  <Button 
+                    type="submit" 
+                    className="w-full" 
+                    disabled={authLoading || loading}
+                  >
+                    {authLoading ? "Skapar konto..." : "Skapa konto"}
                   </Button>
                 </form>
               </TabsContent>
@@ -203,9 +289,15 @@ const Login = () => {
           </CardContent>
         </Card>
 
-        <p className="text-center text-sm text-muted-foreground">
-          Genom att logga in godkänner du våra användarvillkor och integritetspolicy
-        </p>
+        <div className="text-center space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Genom att logga in godkänner du våra användarvillkor och integritetspolicy
+          </p>
+          <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            <Shield className="h-3 w-3" />
+            <span>Säker autentisering med rate limiting och övervakning</span>
+          </div>
+        </div>
       </div>
     </div>
   );
