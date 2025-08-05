@@ -123,16 +123,8 @@ const VehicleDetail = () => {
     }
   }, [id]);
 
-  // Define default service intervals
-  const defaultServiceIntervals: ServiceInterval[] = [
-    { name: "Oljebyte", intervalKm: 10000, serviceType: "oil_change" },
-    { name: "Bromsinspection", intervalKm: 15000, serviceType: "brake_inspection" },
-    { name: "Däckrotation", intervalKm: 8000, serviceType: "tire_rotation" },
-    { name: "Luftfilter", intervalKm: 12000, serviceType: "air_filter" },
-  ];
-
-  // Combine default and custom intervals
-  const serviceIntervals: ServiceInterval[] = [...defaultServiceIntervals, ...customServiceIntervals];
+  // Use only custom intervals
+  const serviceIntervals: ServiceInterval[] = customServiceIntervals;
 
   // Calculate service status for each interval
   const calculateServiceStatus = (interval: ServiceInterval) => {
