@@ -84,6 +84,7 @@ const VehicleDetail = () => {
   const [uploadingOwnershipDoc, setUploadingOwnershipDoc] = useState(false);
   const [isAddServiceIntervalDialogOpen, setIsAddServiceIntervalDialogOpen] = useState(false);
   const [customServiceIntervals, setCustomServiceIntervals] = useState<ServiceInterval[]>([]);
+  const [loadingIntervals, setLoadingIntervals] = useState(false);
   const [serviceIntervalFormData, setServiceIntervalFormData] = useState({
     name: "",
     intervalKm: "",
@@ -181,20 +182,9 @@ const VehicleDetail = () => {
       fetchVehicle();
       fetchServiceEntries();
       fetchEngineOils();
+      fetchServiceIntervals();
     }
-  }, [id, fetchServiceEntries, fetchEngineOils, toast]);
-
-  // Load custom service intervals from localStorage
-  useEffect(() => {
-    const savedIntervals = localStorage.getItem(`serviceIntervals_${id}`);
-    if (savedIntervals) {
-      try {
-        setCustomServiceIntervals(JSON.parse(savedIntervals));
-      } catch (error) {
-        console.error('Error parsing service intervals from localStorage:', error);
-      }
-    }
-  }, [id]);
+  }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, toast]);
 
   // Use only custom intervals
   const serviceIntervals: ServiceInterval[] = customServiceIntervals;
@@ -537,39 +527,79 @@ const VehicleDetail = () => {
   };
 
 
-  const handleAddServiceInterval = () => {
-    if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm && serviceIntervalFormData.intervalYears) {
-      const newInterval: ServiceInterval = {
-        id: Date.now().toString(),
-        name: serviceIntervalFormData.name,
-        intervalKm: parseInt(serviceIntervalFormData.intervalKm),
-        intervalYears: parseInt(serviceIntervalFormData.intervalYears),
-        serviceType: serviceIntervalFormData.name.toLowerCase().replace(/\s+/g, '_')
-      };
-      
-      const updatedIntervals = [...customServiceIntervals, newInterval];
-      setCustomServiceIntervals(updatedIntervals);
-      localStorage.setItem(`serviceIntervals_${id}`, JSON.stringify(updatedIntervals));
-      
-      setServiceIntervalFormData({ name: "", intervalKm: "", intervalYears: "" });
-      setIsAddServiceIntervalDialogOpen(false);
-      
-      toast({
-        title: "Tillagt",
-        description: "Serviceintervall har lagts till",
-      });
+  const handleAddServiceInterval = async () => {
+    if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm && serviceIntervalFormData.intervalYears && id) {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          toast({
+            title: "Fel",
+            description: "Du måste vara inloggad",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        const { error } = await supabase
+          .from('service_intervals')
+          .insert({
+            vehicle_id: id,
+            user_id: user.id,
+            name: serviceIntervalFormData.name,
+            interval_km: parseInt(serviceIntervalFormData.intervalKm),
+            interval_years: parseInt(serviceIntervalFormData.intervalYears),
+            service_type: serviceIntervalFormData.name.toLowerCase().replace(/\s+/g, '_')
+          });
+
+        if (error) {
+          console.error('Error saving service interval:', error);
+          toast({
+            title: "Fel",
+            description: "Kunde inte spara serviceintervall",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        toast({
+          title: "Tillagt",
+          description: "Serviceintervall har lagts till",
+        });
+
+        fetchServiceIntervals();
+        setServiceIntervalFormData({ name: "", intervalKm: "", intervalYears: "" });
+        setIsAddServiceIntervalDialogOpen(false);
+      } catch (error) {
+        console.error('Error in handleAddServiceInterval:', error);
+      }
     }
   };
 
-  const handleDeleteServiceInterval = (intervalId: string) => {
-    const updatedIntervals = customServiceIntervals.filter(interval => interval.id !== intervalId);
-    setCustomServiceIntervals(updatedIntervals);
-    localStorage.setItem(`serviceIntervals_${id}`, JSON.stringify(updatedIntervals));
-    
-    toast({
-      title: "Borttaget",
-      description: "Serviceintervall har tagits bort",
-    });
+  const handleDeleteServiceInterval = async (intervalId: string) => {
+    try {
+      const { error } = await supabase
+        .from('service_intervals')
+        .delete()
+        .eq('id', intervalId);
+
+      if (error) {
+        console.error('Error deleting service interval:', error);
+        toast({
+          title: "Fel",
+          description: "Kunde inte ta bort serviceintervall",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      fetchServiceIntervals();
+      toast({
+        title: "Borttaget",
+        description: "Serviceintervall har tagits bort",
+      });
+    } catch (error) {
+      console.error('Error in handleDeleteServiceInterval:', error);
+    }
   };
 
   const handleAddEngineOil = async () => {
