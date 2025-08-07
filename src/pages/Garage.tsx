@@ -163,7 +163,7 @@ const Garage = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex justify-between items-center mb-8">
+        <div className="mb-8">
           <div>
             <h2 className="text-3xl font-bold text-foreground">Mitt Garage</h2>
             <p className="text-muted-foreground mt-1">
@@ -173,7 +173,7 @@ const Garage = () => {
           
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="gradient" size="lg">
+              <Button variant="gradient" size="lg" className="mt-4">
                 <Plus className="mr-2 h-5 w-5" />
                 Lägg till fordon
               </Button>
