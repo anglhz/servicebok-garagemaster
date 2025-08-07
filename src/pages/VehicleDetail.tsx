@@ -1008,14 +1008,132 @@ const VehicleDetail = () => {
           {/* Service History */}
           <div className="w-full lg:col-span-2 order-1 lg:order-2">
             <div className="mb-6">
-              <div className="flex justify-between items-center md:mb-0 mb-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-foreground">Servicehistorik</h2>
-                  <p className="text-muted-foreground">Spåra alla service och reparationer</p>
+              {/* Header section with responsive layout */}
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground">Servicehistorik</h2>
+                    <p className="text-muted-foreground">Spåra alla service och reparationer</p>
+                  </div>
+                  
+                  {/* Desktop buttons - right side on desktop */}
+                  <div className="hidden md:flex items-center space-x-2">
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm">
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Ta bort fordon
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Ta bort fordon</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Är du säker på att du vill ta bort detta fordon? Alla serviceposter kommer också att tas bort. Denna åtgärd kan inte ångras.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Avbryt</AlertDialogCancel>
+                          <AlertDialogAction onClick={handleDeleteVehicle} className="bg-destructive text-destructive-foreground">
+                            Ta bort
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                    
+                    <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button variant="gradient">
+                          <Plus className="mr-2 h-4 w-4" />
+                          Lägg till
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="bg-card border-border max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Lägg till servicepost</DialogTitle>
+                          <DialogDescription>
+                            Registrera en ny service eller reparation för ditt fordon.
+                          </DialogDescription>
+                        </DialogHeader>
+                    
+                    <Tabs value={formData.type} onValueChange={(value) => setFormData({...formData, type: value as "service" | "repair"})}>
+                      <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="service">Service</TabsTrigger>
+                        <TabsTrigger value="repair">Reparation</TabsTrigger>
+                      </TabsList>
+                          
+                          <div className="space-y-4 mt-6">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <Label htmlFor="date">Datum</Label>
+                                <Input
+                                  id="date"
+                                  type="date"
+                                  value={formData.date}
+                                  onChange={(e) => setFormData({...formData, date: e.target.value})}
+                                  className="bg-background border-border"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="mileage">Miltal</Label>
+                                <Input
+                                  id="mileage"
+                                  type="number"
+                                  placeholder="50000"
+                                  value={formData.mileage}
+                                  onChange={(e) => setFormData({...formData, mileage: e.target.value})}
+                                  className="bg-background border-border"
+                                />
+                              </div>
+                            </div>
+                            
+                            <div>
+                              <Label htmlFor="workshop">Verkstad</Label>
+                              <Input
+                                id="workshop"
+                                placeholder="Bilservice Center"
+                                value={formData.workshop}
+                                onChange={(e) => setFormData({...formData, workshop: e.target.value})}
+                                className="bg-background border-border"
+                              />
+                            </div>
+                            
+                            <div>
+                              <Label htmlFor="comments">Kommentarer</Label>
+                              <Textarea
+                                id="comments"
+                                placeholder="Oljebyte, bytte luftfilter..."
+                                value={formData.comments}
+                                onChange={(e) => setFormData({...formData, comments: e.target.value})}
+                                className="bg-background border-border"
+                              />
+                            </div>
+                            
+                            <FileUpload
+                              onFileSelect={(file) => setSelectedFile(file)}
+                              selectedFile={selectedFile}
+                              accept="image/*,.pdf"
+                              label="Kvitto"
+                              placeholder="Ladda upp kvitto"
+                            />
+                            
+                            <div className="flex justify-end space-x-2">
+                              <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
+                                Avbryt
+                              </Button>
+                              <Button variant="gradient" onClick={handleAddEntry} disabled={uploadingFile}>
+                                {uploadingFile ? "Laddar upp..." : "Lägg till"}
+                              </Button>
+                            </div>
+                          </div>
+                        </Tabs>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </div>
                 
-                {/* Desktop buttons - hidden on mobile */}
-                <div className="hidden md:flex items-center space-x-2">
+                {/* Mobile buttons - shown only on mobile below the text */}
+                <div className="flex md:hidden items-center space-x-2">
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="destructive" size="sm">
@@ -1046,204 +1164,9 @@ const VehicleDetail = () => {
                         Lägg till
                       </Button>
                     </DialogTrigger>
-                  <DialogContent className="bg-card border-border max-w-md">
-                    <DialogHeader>
-                      <DialogTitle>Lägg till servicepost</DialogTitle>
-                      <DialogDescription>
-                        Registrera en ny service eller reparation för ditt fordon.
-                      </DialogDescription>
-                    </DialogHeader>
-                
-                <Tabs value={formData.type} onValueChange={(value) => setFormData({...formData, type: value as "service" | "repair"})}>
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="service">Service</TabsTrigger>
-                    <TabsTrigger value="repair">Reparation</TabsTrigger>
-                  </TabsList>
-                      
-                      <div className="space-y-4 mt-6">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <Label htmlFor="date">Datum</Label>
-                            <Input
-                              id="date"
-                              type="date"
-                              value={formData.date}
-                              onChange={(e) => setFormData({...formData, date: e.target.value})}
-                              className="bg-background border-border"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="mileage">Miltal</Label>
-                            <Input
-                              id="mileage"
-                              type="number"
-                              placeholder="50000"
-                              value={formData.mileage}
-                              onChange={(e) => setFormData({...formData, mileage: e.target.value})}
-                              className="bg-background border-border"
-                            />
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="workshop">Verkstad</Label>
-                          <Input
-                            id="workshop"
-                            placeholder="Bilservice Center"
-                            value={formData.workshop}
-                            onChange={(e) => setFormData({...formData, workshop: e.target.value})}
-                            className="bg-background border-border"
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="comments">Kommentarer</Label>
-                          <Textarea
-                            id="comments"
-                            placeholder="Oljebyte, bytte luftfilter..."
-                            value={formData.comments}
-                            onChange={(e) => setFormData({...formData, comments: e.target.value})}
-                            className="bg-background border-border"
-                          />
-                        </div>
-                        
-                        <FileUpload
-                          onFileSelect={(file) => setSelectedFile(file)}
-                          selectedFile={selectedFile}
-                          accept="image/*,.pdf"
-                          label="Kvitto"
-                          placeholder="Ladda upp kvitto"
-                        />
-                        
-                        <div className="flex justify-end space-x-2">
-                          <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
-                            Avbryt
-                          </Button>
-                          <Button variant="gradient" onClick={handleAddEntry} disabled={uploadingFile}>
-                            {uploadingFile ? "Laddar upp..." : "Lägg till"}
-                          </Button>
-                        </div>
-                      </div>
-                     </Tabs>
-                  </DialogContent>
-                </Dialog>
+                  </Dialog>
+                </div>
               </div>
-              
-              {/* Mobile buttons - shown only on mobile */}
-              <div className="flex md:hidden items-center space-x-2">
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm">
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Ta bort fordon
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Ta bort fordon</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Är du säker på att du vill ta bort detta fordon? Alla serviceposter kommer också att tas bort. Denna åtgärd kan inte ångras.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Avbryt</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleDeleteVehicle} className="bg-destructive text-destructive-foreground">
-                        Ta bort
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-                
-                <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="gradient">
-                      <Plus className="mr-2 h-4 w-4" />
-                      Lägg till
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="bg-card border-border max-w-md">
-                    <DialogHeader>
-                      <DialogTitle>Lägg till servicepost</DialogTitle>
-                      <DialogDescription>
-                        Registrera en ny service eller reparation för ditt fordon.
-                      </DialogDescription>
-                    </DialogHeader>
-                
-                <Tabs value={formData.type} onValueChange={(value) => setFormData({...formData, type: value as "service" | "repair"})}>
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="service">Service</TabsTrigger>
-                    <TabsTrigger value="repair">Reparation</TabsTrigger>
-                  </TabsList>
-                      
-                      <div className="space-y-4 mt-6">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <Label htmlFor="date-mobile">Datum</Label>
-                            <Input
-                              id="date-mobile"
-                              type="date"
-                              value={formData.date}
-                              onChange={(e) => setFormData({...formData, date: e.target.value})}
-                              className="bg-background border-border"
-                            />
-                          </div>
-                          <div>
-                            <Label htmlFor="mileage-mobile">Miltal</Label>
-                            <Input
-                              id="mileage-mobile"
-                              type="number"
-                              placeholder="50000"
-                              value={formData.mileage}
-                              onChange={(e) => setFormData({...formData, mileage: e.target.value})}
-                              className="bg-background border-border"
-                            />
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="workshop-mobile">Verkstad</Label>
-                          <Input
-                            id="workshop-mobile"
-                            placeholder="Bilservice Center"
-                            value={formData.workshop}
-                            onChange={(e) => setFormData({...formData, workshop: e.target.value})}
-                            className="bg-background border-border"
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="comments-mobile">Kommentarer</Label>
-                          <Textarea
-                            id="comments-mobile"
-                            placeholder="Oljebyte, bytte luftfilter..."
-                            value={formData.comments}
-                            onChange={(e) => setFormData({...formData, comments: e.target.value})}
-                            className="bg-background border-border"
-                          />
-                        </div>
-                        
-                        <FileUpload
-                          onFileSelect={(file) => setSelectedFile(file)}
-                          selectedFile={selectedFile}
-                          accept="image/*,.pdf"
-                          label="Kvitto"
-                          placeholder="Ladda upp kvitto"
-                        />
-                        
-                        <div className="flex justify-end space-x-2">
-                          <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
-                            Avbryt
-                          </Button>
-                          <Button variant="gradient" onClick={handleAddEntry} disabled={uploadingFile}>
-                            {uploadingFile ? "Laddar upp..." : "Lägg till"}
-                          </Button>
-                        </div>
-                      </div>
-                    </Tabs>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </div>
             </div>
 
             {/* Edit Dialog */}
