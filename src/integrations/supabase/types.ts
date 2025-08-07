@@ -193,6 +193,42 @@ export type Database = {
           },
         ]
       }
+      service_intervals: {
+        Row: {
+          created_at: string
+          id: string
+          interval_km: number
+          interval_years: number
+          name: string
+          service_type: string
+          updated_at: string
+          user_id: string
+          vehicle_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          interval_km: number
+          interval_years: number
+          name: string
+          service_type: string
+          updated_at?: string
+          user_id: string
+          vehicle_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          interval_km?: number
+          interval_years?: number
+          name?: string
+          service_type?: string
+          updated_at?: string
+          user_id?: string
+          vehicle_id?: string
+        }
+        Relationships: []
+      }
       vehicles: {
         Row: {
           created_at: string

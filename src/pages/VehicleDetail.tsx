@@ -154,6 +154,36 @@ const VehicleDetail = () => {
     setLoadingOils(false);
   }, [id, toast]);
 
+  const fetchServiceIntervals = useCallback(async () => {
+    if (!id) return;
+    
+    setLoadingIntervals(true);
+    const { data, error } = await supabase
+      .from('service_intervals' as any)
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('Error fetching service intervals:', error);
+      toast({
+        title: "Fel",
+        description: "Kunde inte ladda serviceintervaller",
+        variant: "destructive"
+      });
+    } else {
+      const intervals: ServiceInterval[] = (data || []).map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        intervalKm: item.interval_km,
+        intervalYears: item.interval_years,
+        serviceType: item.service_type
+      }));
+      setCustomServiceIntervals(intervals);
+    }
+    setLoadingIntervals(false);
+  }, [id, toast]);
+
   useEffect(() => {
     const fetchVehicle = async () => {
       if (!id) return;
@@ -541,7 +571,7 @@ const VehicleDetail = () => {
         }
 
         const { error } = await supabase
-          .from('service_intervals')
+          .from('service_intervals' as any)
           .insert({
             vehicle_id: id,
             user_id: user.id,
@@ -578,7 +608,7 @@ const VehicleDetail = () => {
   const handleDeleteServiceInterval = async (intervalId: string) => {
     try {
       const { error } = await supabase
-        .from('service_intervals')
+        .from('service_intervals' as any)
         .delete()
         .eq('id', intervalId);
 
