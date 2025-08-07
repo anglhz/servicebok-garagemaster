@@ -738,9 +738,9 @@ const VehicleDetail = () => {
                           variant="ghost" 
                           size="sm"
                           onClick={handleDeleteOwnershipDocument}
-                          className="text-destructive hover:text-destructive flex-1 sm:flex-none min-w-0"
+                          className="text-destructive hover:text-destructive"
                         >
-                          <span className="truncate">Ta bort</span>
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
