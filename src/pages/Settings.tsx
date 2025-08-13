@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink } from "lucide-react";
+import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface Profile {
@@ -289,7 +289,7 @@ const Settings = () => {
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="profile" className="flex items-center space-x-2">
               <User className="h-4 w-4" />
               <span>Profil</span>
@@ -305,6 +305,10 @@ const Settings = () => {
             <TabsTrigger value="support" className="flex items-center space-x-2">
               <Heart className="h-4 w-4" />
               <span>Stöd</span>
+            </TabsTrigger>
+            <TabsTrigger value="about" className="flex items-center space-x-2">
+              <Info className="h-4 w-4" />
+              <span>Om appen</span>
             </TabsTrigger>
           </TabsList>
 
@@ -506,6 +510,59 @@ const Settings = () => {
                   <div className="text-xs text-muted-foreground">
                     <p>Alla donationer är frivilliga och uppskattas enormt!</p>
                     <p>Tack för att du använder Servicebok 💙</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* About Tab */}
+          <TabsContent value="about">
+            <Card className="bg-gradient-card border-border shadow-card">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <Info className="h-5 w-5" />
+                  <span>Om appen</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="prose prose-sm max-w-none text-foreground">
+                  <h3 className="text-lg font-semibold mb-4">Digital Servicebok</h3>
+                  
+                  <div className="space-y-4 text-muted-foreground">
+                    <p>
+                      De flesta moderna bilar har idag elektroniska serviceböcker, vilket kan göra det svårt för bilägare 
+                      att ha koll på när och vad som utfördes vid senaste service eller reparationer. Denna app är 
+                      utvecklad för att lösa det problemet.
+                    </p>
+                    
+                    <p>
+                      Servicebok-appen fungerar som en gammal hederlig servicebok, fast i digital form. Här kan du:
+                    </p>
+                    
+                    <ul className="list-disc list-inside space-y-2 ml-4">
+                      <li>Ladda upp och spara dina serviceposter</li>
+                      <li>Lägga till kvitton från reparationer och service</li>
+                      <li>Förvara ägarbevis och andra viktiga dokument</li>
+                      <li>Hålla koll på din bils underhållshistorik</li>
+                      <li>Ha all information samlad på ett ställe</li>
+                    </ul>
+                    
+                    <p>
+                      Med denna app får du full kontroll över din bils servicehistorik och kan enkelt visa upp 
+                      dokumentation vid behov, oavsett om det gäller försäkringsärenden, försäljning eller 
+                      bara för att ha ordning och reda.
+                    </p>
+                    
+                    <div className="bg-background/50 rounded-lg p-4 mt-6">
+                      <p className="text-sm font-medium text-foreground mb-2">
+                        Utvecklad för bilägare som vill ha kontroll
+                      </p>
+                      <p className="text-xs">
+                        Denna app är skapad för att ge bilägare den översikt och kontroll som en traditionell 
+                        servicebok erbjöd, anpassad för dagens digitala värld.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </CardContent>
