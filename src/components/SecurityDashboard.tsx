@@ -2,8 +2,9 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Shield, AlertTriangle, CheckCircle, Clock, Eye } from 'lucide-react';
+import { Shield, AlertTriangle, CheckCircle, Clock, Eye, Lock } from 'lucide-react';
 import { securityMonitor, SecurityEvent } from '@/lib/security';
+import { useUserRole } from '@/hooks/useUserRole';
 
 interface SecurityDashboardProps {
   className?: string;
@@ -12,6 +13,41 @@ interface SecurityDashboardProps {
 export const SecurityDashboard: React.FC<SecurityDashboardProps> = ({ className = '' }) => {
   const [events, setEvents] = React.useState<SecurityEvent[]>([]);
   const [showDetails, setShowDetails] = React.useState(false);
+  const { isAdmin, loading } = useUserRole();
+
+  // If not admin, show access denied
+  if (loading) {
+    return (
+      <div className={className}>
+        <Card>
+          <CardContent className="flex items-center justify-center p-8">
+            <div className="text-center">
+              <Shield className="h-8 w-8 mx-auto mb-4 text-muted-foreground animate-pulse" />
+              <p className="text-muted-foreground">Laddar säkerhetsinformation...</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className={className}>
+        <Card>
+          <CardContent className="flex items-center justify-center p-8">
+            <div className="text-center">
+              <Lock className="h-8 w-8 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="font-semibold mb-2">Åtkomst nekad</h3>
+              <p className="text-muted-foreground text-sm">
+                Du behöver administratörsbehörighet för att visa säkerhetsinformation.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   React.useEffect(() => {
     // Get recent security events

@@ -13,6 +13,8 @@ import { useSecureAuth } from "@/hooks/useSecureAuth";
 import { profileSchema, contactSchema, passwordChangeSchema, sanitizeInput } from "@/lib/validation";
 import { generalRateLimiter, securityMonitor, logSecureError } from "@/lib/security";
 import { z } from "zod";
+import { useUserRole } from "@/hooks/useUserRole";
+import { SecurityDashboard } from "@/components/SecurityDashboard";
 
 interface Profile {
   id: string;
@@ -473,6 +475,9 @@ const Settings = () => {
           </TabsContent>
 
           <TabsContent value="security" className="space-y-4">
+            {/* Security Dashboard for admins */}
+            <SecurityDashboard />
+            
             <Card>
               <CardHeader>
                 <CardTitle>Ändra lösenord</CardTitle>
