@@ -327,6 +327,10 @@ export type Database = {
         }
         Returns: string
       }
+      make_first_user_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
