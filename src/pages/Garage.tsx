@@ -4,10 +4,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Car, Calendar, Settings, LogOut } from "lucide-react";
+import { Plus, Car, Calendar, Settings, LogOut, Wifi, WifiOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useNativeApp } from "@/hooks/useNativeApp";
+import { useOfflineStorage } from "@/hooks/useOfflineStorage";
+import { useHaptics } from "@/hooks/useHaptics";
+import { BottomNavigation } from "@/components/BottomNavigation";
+import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 interface Vehicle {
   id: string;
   registration_number: string;
@@ -25,37 +31,89 @@ const Garage = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
+  
+  // Mobile hooks
+  useNativeApp();
+  const { isOnline, cacheVehicles, getCachedVehicles, hasCachedData } = useOfflineStorage();
+  const { impactLight, notificationSuccess, notificationError } = useHaptics();
+  
+  const loadVehicles = async () => {
+    try {
+      if (isOnline) {
+        const { data, error } = await supabase
+          .from('vehicles')
+          .select('*')
+          .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        
+        const vehicleData = data || [];
+        setVehicles(vehicleData);
+        cacheVehicles(vehicleData);
+        
+        if (isRefreshing) {
+          await notificationSuccess();
+        }
+      } else {
+        // Load from cache when offline
+        const cachedVehicles = getCachedVehicles();
+        setVehicles(cachedVehicles);
+        
+        if (cachedVehicles.length === 0) {
+          toast({
+            title: "Offline",
+            description: "Ingen cachad data tillgänglig.",
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "Offline läge",
+            description: `Visar ${cachedVehicles.length} cachade fordon.`
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error loading vehicles:', error);
+      
+      // Try to load from cache on error
+      const cachedVehicles = getCachedVehicles();
+      if (cachedVehicles.length > 0) {
+        setVehicles(cachedVehicles);
+        toast({
+          title: "Anslutningsfel",
+          description: "Visar cachade fordon.",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Fel",
+          description: "Kunde inte ladda fordon.",
+          variant: "destructive"
+        });
+      }
+      
+      if (isRefreshing) {
+        await notificationError();
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Pull to refresh
+  const { isRefreshing, pullDistance, isTriggered } = usePullToRefresh({
+    onRefresh: loadVehicles,
+    threshold: 80
+  });
 
   // Load vehicles from database
   useEffect(() => {
     loadVehicles();
   }, []);
-  const loadVehicles = async () => {
-    try {
-      const {
-        data,
-        error
-      } = await supabase.from('vehicles').select('*').order('created_at', {
-        ascending: false
-      });
-      if (error) throw error;
-      setVehicles(data || []);
-    } catch (error) {
-      console.error('Error loading vehicles:', error);
-      toast({
-        title: "Fel",
-        description: "Kunde inte ladda fordon från databasen.",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
   const handleAddVehicle = async () => {
     if (!registrationNumber.trim()) {
+      await notificationError();
       toast({
         title: "Fel",
         description: "Registreringsnummer krävs.",
@@ -63,13 +121,21 @@ const Garage = () => {
       });
       return;
     }
+
+    if (!isOnline) {
+      await notificationError();
+      toast({
+        title: "Offline",
+        description: "Du kan inte lägga till fordon offline.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     try {
-      const {
-        data: {
-          user
-        }
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
+        await notificationError();
         toast({
           title: "Fel",
           description: "Du måste vara inloggad för att lägga till fordon.",
@@ -77,16 +143,18 @@ const Garage = () => {
         });
         return;
       }
-      const {
-        error
-      } = await supabase.from('vehicles').insert({
+
+      const { error } = await supabase.from('vehicles').insert({
         user_id: user.id,
         registration_number: registrationNumber.toUpperCase(),
         make: make.trim() || null,
         model: model.trim() || null,
         year: year.trim() ? parseInt(year) : null
       });
+
       if (error) throw error;
+
+      await notificationSuccess();
       toast({
         title: "Framgång",
         description: "Fordon tillagt i garage."
@@ -101,6 +169,7 @@ const Garage = () => {
       loadVehicles();
     } catch (error) {
       console.error('Error adding vehicle:', error);
+      await notificationError();
       toast({
         title: "Fel",
         description: "Kunde inte lägga till fordon.",
@@ -108,7 +177,8 @@ const Garage = () => {
       });
     }
   };
-  const handleVehicleClick = (vehicleId: string) => {
+  const handleVehicleClick = async (vehicleId: string) => {
+    await impactLight();
     navigate(`/vehicle/${vehicleId}`);
   };
   const handleLogout = async () => {
@@ -138,7 +208,13 @@ const Garage = () => {
       });
     }
   };
-  return <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background pb-20">
+      <PullToRefreshIndicator 
+        pullDistance={pullDistance}
+        isRefreshing={isRefreshing}
+        isTriggered={isTriggered}
+      />
+      
       {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -149,10 +225,15 @@ const Garage = () => {
               </div>
               <h1 className="text-xl font-bold text-foreground">Servicebok</h1>
             </div>
-            <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate("/settings")}>
-                <Settings className="h-4 w-4" />
-              </Button>
+            <div className="flex items-center space-x-2">
+              {/* Network status indicator */}
+              <div className="flex items-center">
+                {isOnline ? (
+                  <Wifi className="h-4 w-4 text-green-500" />
+                ) : (
+                  <WifiOff className="h-4 w-4 text-red-500" />
+                )}
+              </div>
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 <LogOut className="h-4 w-4" />
               </Button>
@@ -221,19 +302,24 @@ const Garage = () => {
               <Car className="h-12 w-12 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold text-foreground mb-2">
-              Inga fordon ännu
+              {!isOnline && hasCachedData() ? 'Offline läge' : 'Inga fordon ännu'}
             </h3>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Börja med att lägga till ditt första fordon. Vi hjälper dig att följa servicehistorik och underhållsschema.
+              {!isOnline 
+                ? 'Anslut till internet för att se dina fordon.' 
+                : 'Börja med att lägga till ditt första fordon. Vi hjälper dig att följa servicehistorik och underhållsschema.'
+              }
             </p>
-            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="gradient" size="lg">
-                  <Plus className="mr-2 h-5 w-5" />
-                  Lägg till ditt första fordon
-                </Button>
-              </DialogTrigger>
-            </Dialog>
+            {isOnline && (
+              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="gradient" size="lg">
+                    <Plus className="mr-2 h-5 w-5" />
+                    Lägg till ditt första fordon
+                  </Button>
+                </DialogTrigger>
+              </Dialog>
+            )}
           </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {vehicles.map(vehicle => <Card key={vehicle.id} className="bg-gradient-card border-border shadow-card hover:shadow-glow transition-smooth cursor-pointer" onClick={() => handleVehicleClick(vehicle.id)}>
                 <CardHeader>
@@ -263,6 +349,9 @@ const Garage = () => {
               </Card>)}
           </div>}
       </main>
+
+      {/* Bottom Navigation */}
+      <BottomNavigation onAddVehicle={() => setIsAddDialogOpen(true)} />
     </div>;
 };
 export default Garage;
