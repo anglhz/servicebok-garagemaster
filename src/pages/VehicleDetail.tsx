@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeApp } from "@/hooks/useNativeApp";
 import { FileUpload } from "@/components/FileUpload";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
 
@@ -64,6 +65,9 @@ const VehicleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  
+  // Native app support
+  useNativeApp();
   
   const [entries, setEntries] = useState<ServiceEntry[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);

@@ -1,8 +1,12 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useNativeApp } from "@/hooks/useNativeApp";
 
 const Index = () => {
   const navigate = useNavigate();
+  
+  // Native app support
+  useNativeApp();
 
   useEffect(() => {
     // For now, redirect to login. Later this would check auth state

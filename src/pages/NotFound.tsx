@@ -1,8 +1,12 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { useNativeApp } from "@/hooks/useNativeApp";
 
 const NotFound = () => {
   const location = useLocation();
+  
+  // Native app support
+  useNativeApp();
 
   useEffect(() => {
     console.error(

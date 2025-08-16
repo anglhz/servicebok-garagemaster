@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeApp } from "@/hooks/useNativeApp";
 
 interface Profile {
   id: string;
@@ -20,6 +21,9 @@ interface Profile {
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  
+  // Native app support
+  useNativeApp();
   
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
