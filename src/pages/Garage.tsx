@@ -14,6 +14,8 @@ import { useOfflineStorage } from "@/hooks/useOfflineStorage";
 import { useHaptics } from "@/hooks/useHaptics";
 import { BottomNavigation } from "@/components/BottomNavigation";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
+import { SwipeableCard } from "@/components/SwipeableCard";
+import { AnimatedPage } from "@/components/AnimatedPage";
 interface Vehicle {
   id: string;
   registration_number: string;
@@ -181,6 +183,49 @@ const Garage = () => {
     await impactLight();
     navigate(`/vehicle/${vehicleId}`);
   };
+
+  const handleDeleteVehicle = async (vehicleId: string) => {
+    if (!isOnline) {
+      await notificationError();
+      toast({
+        title: "Offline",
+        description: "Du kan inte ta bort fordon offline.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('vehicles')
+        .delete()
+        .eq('id', vehicleId);
+
+      if (error) throw error;
+
+      await notificationSuccess();
+      toast({
+        title: "Framgång",
+        description: "Fordon borttaget från garage."
+      });
+
+      loadVehicles();
+    } catch (error) {
+      console.error('Error deleting vehicle:', error);
+      await notificationError();
+      toast({
+        title: "Fel",
+        description: "Kunde inte ta bort fordon.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleEditVehicle = async (vehicleId: string) => {
+    await impactLight();
+    // Navigate to edit mode in vehicle detail
+    navigate(`/vehicle/${vehicleId}?edit=true`);
+  };
   const handleLogout = async () => {
     try {
       const { error } = await supabase.auth.signOut();
@@ -208,7 +253,7 @@ const Garage = () => {
       });
     }
   };
-  return <div className="min-h-screen bg-background pb-20">
+  return <AnimatedPage animation="fade" className="min-h-screen bg-background pb-20">
       <PullToRefreshIndicator 
         pullDistance={pullDistance}
         isRefreshing={isRefreshing}
@@ -297,8 +342,9 @@ const Garage = () => {
         </div>
 
         {/* Vehicles Grid */}
-        {vehicles.length === 0 ? <div className="text-center py-16">
-            <div className="mx-auto h-24 w-24 bg-muted rounded-full flex items-center justify-center mb-6">
+        {vehicles.length === 0 ? (
+          <div className="text-center py-16 animate-fade-in-up">
+            <div className="mx-auto h-24 w-24 bg-muted rounded-full flex items-center justify-center mb-6 animate-bounce-in">
               <Car className="h-12 w-12 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold text-foreground mb-2">
@@ -313,45 +359,65 @@ const Garage = () => {
             {isOnline && (
               <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="gradient" size="lg">
+                  <Button variant="gradient" size="lg" className="button-press hover-lift">
                     <Plus className="mr-2 h-5 w-5" />
                     Lägg till ditt första fordon
                   </Button>
                 </DialogTrigger>
               </Dialog>
             )}
-          </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {vehicles.map(vehicle => <Card key={vehicle.id} className="bg-gradient-card border-border shadow-card hover:shadow-glow transition-smooth cursor-pointer" onClick={() => handleVehicleClick(vehicle.id)}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-lg">
-                      {vehicle.registration_number}
-                    </CardTitle>
-                    <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <Car className="h-5 w-5 text-primary" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {vehicles.map((vehicle, index) => (
+              <div key={vehicle.id} className="animate-card-in" style={{ animationDelay: `${index * 0.1}s` }}>
+                <SwipeableCard
+                  onTap={() => handleVehicleClick(vehicle.id)}
+                  onSwipeLeft={() => handleDeleteVehicle(vehicle.id)}
+                  onSwipeRight={() => handleEditVehicle(vehicle.id)}
+                  className="bg-gradient-card border-border shadow-card hover-lift"
+                >
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">
+                        {vehicle.registration_number}
+                      </CardTitle>
+                      <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                        <Car className="h-5 w-5 text-primary" />
+                      </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {vehicle.make && vehicle.model && <p className="text-sm text-muted-foreground">
-                        {vehicle.make} {vehicle.model}
-                      </p>}
-                     {vehicle.year && <p className="text-sm text-muted-foreground">
-                         År: {vehicle.year}
-                       </p>}
-                     {vehicle.last_service ? <div className="flex items-center text-sm text-muted-foreground">
-                         <Calendar className="h-4 w-4 mr-1" />
-                         Senaste service: {vehicle.last_service}
-                       </div> : <p className="text-sm text-amber-400"></p>}
-                  </div>
-                </CardContent>
-              </Card>)}
-          </div>}
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {vehicle.make && vehicle.model && (
+                        <p className="text-sm text-muted-foreground">
+                          {vehicle.make} {vehicle.model}
+                        </p>
+                      )}
+                      {vehicle.year && (
+                        <p className="text-sm text-muted-foreground">
+                          År: {vehicle.year}
+                        </p>
+                      )}
+                      {vehicle.last_service ? (
+                        <div className="flex items-center text-sm text-muted-foreground">
+                          <Calendar className="h-4 w-4 mr-1" />
+                          Senaste service: {vehicle.last_service}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-amber-400">Ingen service registrerad</p>
+                      )}
+                    </div>
+                  </CardContent>
+                </SwipeableCard>
+              </div>
+            ))}
+          </div>
+        )}
       </main>
 
       {/* Bottom Navigation */}
       <BottomNavigation onAddVehicle={() => setIsAddDialogOpen(true)} />
-    </div>;
+    </AnimatedPage>;
 };
 export default Garage;

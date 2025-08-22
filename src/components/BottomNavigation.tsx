@@ -30,7 +30,7 @@ export const BottomNavigation = ({ onAddVehicle }: BottomNavigationProps) => {
         <Button
           variant="ghost"
           size="sm"
-          className={`flex flex-col items-center gap-1 h-auto py-2 ${
+          className={`flex flex-col items-center gap-1 h-auto py-2 button-press transition-quick ${
             isActive('/garage') ? 'text-primary' : 'text-muted-foreground'
           }`}
           onClick={() => handleNavigation('/garage')}
@@ -43,7 +43,7 @@ export const BottomNavigation = ({ onAddVehicle }: BottomNavigationProps) => {
         <Button
           variant="gradient"
           size="sm"
-          className="h-12 w-12 rounded-full shadow-glow"
+          className="h-12 w-12 rounded-full shadow-glow button-press hover-lift"
           onClick={handleAddVehicle}
         >
           <Plus className="h-6 w-6" />
@@ -52,7 +52,7 @@ export const BottomNavigation = ({ onAddVehicle }: BottomNavigationProps) => {
         <Button
           variant="ghost"
           size="sm"
-          className={`flex flex-col items-center gap-1 h-auto py-2 ${
+          className={`flex flex-col items-center gap-1 h-auto py-2 button-press transition-quick ${
             isActive('/settings') ? 'text-primary' : 'text-muted-foreground'
           }`}
           onClick={() => handleNavigation('/settings')}

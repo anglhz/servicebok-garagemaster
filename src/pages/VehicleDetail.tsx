@@ -14,6 +14,7 @@ import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
+import { AnimatedPage } from "@/components/AnimatedPage";
 import { FileUpload } from "@/components/FileUpload";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
 

@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
+import { AnimatedPage } from "@/components/AnimatedPage";
 
 interface Profile {
   id: string;
@@ -266,7 +267,7 @@ const Settings = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <AnimatedPage animation="slide-up" className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -574,7 +575,7 @@ const Settings = () => {
           </TabsContent>
         </Tabs>
       </main>
-    </div>
+    </AnimatedPage>
   );
 };
 
