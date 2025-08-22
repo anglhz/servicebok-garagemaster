@@ -10,13 +10,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical } from "lucide-react";
+import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical, Download, FileDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { AnimatedPage } from "@/components/AnimatedPage";
 import { FileUpload } from "@/components/FileUpload";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
+import { exportToPDF, exportToExcel } from "@/lib/exportUtils";
 
 interface ServiceEntry {
   id: string;
@@ -708,6 +709,38 @@ const VehicleDetail = () => {
     }
   };
 
+  const handleExportPDF = () => {
+    if (vehicle && entries.length > 0) {
+      exportToPDF(vehicle, entries);
+      toast({
+        title: "PDF Exporterad",
+        description: "Servicehistoriken har exporterats till PDF",
+      });
+    } else {
+      toast({
+        title: "Ingen data att exportera",
+        description: "Lägg till serviceposter för att kunna exportera",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleExportExcel = () => {
+    if (vehicle && entries.length > 0) {
+      exportToExcel(vehicle, entries);
+      toast({
+        title: "Excel Exporterad",
+        description: "Servicehistoriken har exporterats till Excel",
+      });
+    } else {
+      toast({
+        title: "Ingen data att exportera",
+        description: "Lägg till serviceposter för att kunna exportera",
+        variant: "destructive"
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -1083,6 +1116,18 @@ const VehicleDetail = () => {
                   
                   {/* Desktop buttons - right side on desktop */}
                   <div className="hidden md:flex items-center space-x-2">
+                    {entries.length > 0 && (
+                      <>
+                        <Button variant="outline" size="sm" onClick={handleExportPDF}>
+                          <FileDown className="mr-2 h-4 w-4" />
+                          PDF
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                          <Download className="mr-2 h-4 w-4" />
+                          Excel
+                        </Button>
+                      </>
+                    )}
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm">
@@ -1198,7 +1243,19 @@ const VehicleDetail = () => {
                 </div>
                 
                 {/* Mobile buttons - shown only on mobile below the text */}
-                <div className="flex md:hidden items-center space-x-2">
+                <div className="flex md:hidden flex-wrap items-center gap-2">
+                  {entries.length > 0 && (
+                    <>
+                      <Button variant="outline" size="sm" onClick={handleExportPDF}>
+                        <FileDown className="mr-2 h-4 w-4" />
+                        PDF
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Excel
+                      </Button>
+                    </>
+                  )}
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="destructive" size="sm">
