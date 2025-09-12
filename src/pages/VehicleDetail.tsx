@@ -213,19 +213,23 @@ const VehicleDetail = () => {
     setLoadingSpecData(true);
     try {
       const fileName = `${vehicle.registration_number}.json`;
+      console.log('Fetching vehicle spec data for:', fileName);
+      
       const { data, error } = await supabase.storage
         .from('vehicle-specs')
         .download(fileName);
 
       if (error) {
-        console.log('No spec data file found for this vehicle');
+        console.error('Storage error:', error);
         setVehicleSpecData(null);
         return;
       }
 
       if (data) {
         const text = await data.text();
+        console.log('Downloaded JSON text:', text);
         const jsonData = JSON.parse(text);
+        console.log('Parsed JSON data:', jsonData);
         setVehicleSpecData(jsonData);
         
         toast({
@@ -235,6 +239,7 @@ const VehicleDetail = () => {
       }
     } catch (error) {
       console.error('Error fetching vehicle spec data:', error);
+      setVehicleSpecData(null);
     } finally {
       setLoadingSpecData(false);
     }
