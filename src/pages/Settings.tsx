@@ -7,9 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info } from "lucide-react";
+import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
+import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info, Menu } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { AnimatedPage } from "@/components/AnimatedPage";
 
 interface Profile {
@@ -22,12 +24,23 @@ interface Profile {
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
   
   // Native app support
   useNativeApp();
   
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("profile");
+  
+  // Menu items for navigation
+  const menuItems = [
+    { id: "profile", label: "Profil", icon: User },
+    { id: "password", label: "Lösenord", icon: Lock },
+    { id: "contact", label: "Kontakt", icon: Mail },
+    { id: "support", label: "Stöd", icon: Heart },
+    { id: "about", label: "Om", icon: Info },
+  ];
   
   // Profile form
   const [profileForm, setProfileForm] = useState({
@@ -295,292 +308,579 @@ const Settings = () => {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
-          <div className="w-full overflow-x-auto">
-            <TabsList className="grid grid-cols-5 w-full min-w-max sm:min-w-full">
-              <TabsTrigger value="profile" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
-                <User className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="text-xs sm:text-sm">Profil</span>
-              </TabsTrigger>
-              <TabsTrigger value="password" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
-                <Lock className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="text-xs sm:text-sm">Lösenord</span>
-              </TabsTrigger>
-              <TabsTrigger value="contact" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
-                <Mail className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="text-xs sm:text-sm">Kontakt</span>
-              </TabsTrigger>
-              <TabsTrigger value="support" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
-                <Heart className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="text-xs sm:text-sm">Stöd</span>
-              </TabsTrigger>
-              <TabsTrigger value="about" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
-                <Info className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="text-xs sm:text-sm">Om</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
+        {isMobile ? (
+          // Mobile: Hamburger Menu + Content
+          <div className="space-y-4">
+            {/* Mobile Menu Button */}
+            <Drawer>
+              <DrawerTrigger asChild>
+                <Button variant="outline" className="w-full flex items-center justify-center space-x-2">
+                  <Menu className="h-4 w-4" />
+                  <span>{menuItems.find(item => item.id === activeTab)?.label || "Meny"}</span>
+                </Button>
+              </DrawerTrigger>
+              <DrawerContent>
+                <div className="p-4 space-y-2">
+                  {menuItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Button
+                        key={item.id}
+                        variant={activeTab === item.id ? "default" : "ghost"}
+                        className="w-full flex items-center justify-start space-x-2"
+                        onClick={() => setActiveTab(item.id)}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </DrawerContent>
+            </Drawer>
 
-          {/* Profile Tab */}
-          <TabsContent value="profile">
-            <Card className="bg-gradient-card border-border shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <User className="h-5 w-5" />
-                  <span>Profilinformation</span>
-                </CardTitle>
-              </CardHeader>
-               <CardContent className="space-y-4">
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                   <div>
-                     <Label htmlFor="first_name">Förnamn</Label>
-                     <Input
-                       id="first_name"
-                       value={profileForm.first_name}
-                       onChange={(e) => setProfileForm({ ...profileForm, first_name: e.target.value })}
-                       className="bg-background border-border"
-                     />
-                   </div>
-                   <div>
-                     <Label htmlFor="last_name">Efternamn</Label>
-                     <Input
-                       id="last_name"
-                       value={profileForm.last_name}
-                       onChange={(e) => setProfileForm({ ...profileForm, last_name: e.target.value })}
-                       className="bg-background border-border"
-                     />
-                   </div>
-                 </div>
-                <div>
-                  <Label htmlFor="email">E-post</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={profileForm.email}
-                    onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                    className="bg-background border-border"
-                  />
-                </div>
-                 <div className="flex justify-end">
-                   <Button 
-                     variant="gradient" 
-                     onClick={handleUpdateProfile}
-                     disabled={updatingProfile}
-                     className="w-full sm:w-auto"
-                   >
-                     {updatingProfile ? "Sparar..." : "Spara ändringar"}
-                   </Button>
-                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Password Tab */}
-          <TabsContent value="password">
-            <Card className="bg-gradient-card border-border shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Lock className="h-5 w-5" />
-                  <span>Ändra lösenord</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="new_password">Nytt lösenord</Label>
-                  <Input
-                    id="new_password"
-                    type="password"
-                    value={passwordForm.new_password}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-                    className="bg-background border-border"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="confirm_password">Bekräfta nytt lösenord</Label>
-                  <Input
-                    id="confirm_password"
-                    type="password"
-                    value={passwordForm.confirm_password}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
-                    className="bg-background border-border"
-                  />
-                </div>
-                 <div className="flex justify-end">
-                   <Button 
-                     variant="gradient" 
-                     onClick={handleChangePassword}
-                     disabled={changingPassword || !passwordForm.new_password || !passwordForm.confirm_password}
-                     className="w-full sm:w-auto"
-                   >
-                     {changingPassword ? "Ändrar..." : "Ändra lösenord"}
-                   </Button>
-                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Contact Tab */}
-          <TabsContent value="contact">
-            <Card className="bg-gradient-card border-border shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Mail className="h-5 w-5" />
-                  <span>Kontakta oss</span>
-                </CardTitle>
-              </CardHeader>
-               <CardContent className="space-y-4">
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                   <div>
-                     <Label htmlFor="contact_name">Namn *</Label>
-                     <Input
-                       id="contact_name"
-                       value={contactForm.name}
-                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                       className="bg-background border-border"
-                     />
-                   </div>
-                   <div>
-                     <Label htmlFor="contact_email">E-post *</Label>
-                     <Input
-                       id="contact_email"
-                       type="email"
-                       value={contactForm.email}
-                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                       className="bg-background border-border"
-                     />
-                   </div>
-                 </div>
-                <div>
-                  <Label htmlFor="contact_subject">Ämne</Label>
-                  <Input
-                    id="contact_subject"
-                    value={contactForm.subject}
-                    onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                    className="bg-background border-border"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="contact_message">Meddelande *</Label>
-                  <Textarea
-                    id="contact_message"
-                    rows={4}
-                    value={contactForm.message}
-                    onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                    className="bg-background border-border"
-                    placeholder="Beskriv ditt meddelande..."
-                  />
-                </div>
-                 <div className="flex justify-end">
-                   <Button 
-                     variant="gradient" 
-                     onClick={handleSendMessage}
-                     disabled={sendingMessage || !contactForm.name || !contactForm.email || !contactForm.message}
-                     className="w-full sm:w-auto"
-                   >
-                     {sendingMessage ? "Skickar..." : "Skicka meddelande"}
-                   </Button>
-                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Support Tab */}
-          <TabsContent value="support">
-            <Card className="bg-gradient-card border-border shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Heart className="h-5 w-5" />
-                  <span>Stöd utvecklingen</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="text-center space-y-4">
-                  <p className="text-muted-foreground">
-                    Hjälp oss att fortsätta utveckla och förbättra Servicebok genom att stödja projektet.
-                  </p>
-                  
-                  <div className="bg-background/50 rounded-lg p-6 space-y-4">
-                    <h3 className="text-lg font-semibold text-foreground">
-                      Donera via PayPal
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Ditt bidrag hjälper oss att lägga till nya funktioner, förbättra prestanda och hålla appen uppdaterad.
-                    </p>
-                    
-                    <Button 
-                      variant="gradient" 
-                      size="lg"
-                      className="w-full sm:w-auto"
-                      onClick={() => window.open('https://paypal.me/anglhz', '_blank')}
-                    >
-                      <Heart className="h-4 w-4 mr-2" />
-                      Donera via PayPal
-                      <ExternalLink className="h-4 w-4 ml-2" />
-                    </Button>
-                  </div>
-                  
-                  <div className="text-xs text-muted-foreground">
-                    <p>Alla donationer är frivilliga och uppskattas enormt!</p>
-                    <p>Tack för att du använder Servicebok 💙</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* About Tab */}
-          <TabsContent value="about">
-            <Card className="bg-gradient-card border-border shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Info className="h-5 w-5" />
-                  <span>Om appen</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="prose prose-sm max-w-none text-foreground">
-                  <h3 className="text-lg font-semibold mb-4">Digital Servicebok</h3>
-                  
-                  <div className="space-y-4 text-muted-foreground">
-                    <p>
-                      De flesta moderna bilar har idag elektroniska serviceböcker, vilket kan göra det svårt för bilägare 
-                      att ha koll på när och vad som utfördes vid senaste service eller reparationer. Denna app är 
-                      utvecklad för att lösa det problemet.
-                    </p>
-                    
-                    <p>
-                      Servicebok-appen fungerar som en gammal hederlig servicebok, fast i digital form. Här kan du:
-                    </p>
-                    
-                    <ul className="list-disc list-inside space-y-2 ml-4">
-                      <li>Ladda upp och spara dina serviceposter</li>
-                      <li>Lägga till kvitton från reparationer och service</li>
-                      <li>Förvara ägarbevis och andra viktiga dokument</li>
-                      <li>Hålla koll på din bils underhållshistorik</li>
-                      <li>Ha all information samlad på ett ställe</li>
-                    </ul>
-                    
-                    <p>
-                      Med denna app får du full kontroll över din bils servicehistorik och kan enkelt visa upp 
-                      dokumentation vid behov, oavsett om det gäller försäkringsärenden, försäljning eller 
-                      bara för att ha ordning och reda.
-                    </p>
-                    
-                    <div className="bg-background/50 rounded-lg p-4 mt-6">
-                      <p className="text-sm font-medium text-foreground mb-2">
-                        Utvecklad för bilägare som vill ha kontroll
-                      </p>
-                      <p className="text-xs">
-                        Denna app är skapad för att ge bilägare den översikt och kontroll som en traditionell 
-                        servicebok erbjöd, anpassad för dagens digitala värld.
-                      </p>
+            {/* Mobile Content - Profile */}
+            {activeTab === "profile" && (
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <User className="h-5 w-5" />
+                    <span>Profilinformation</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="first_name">Förnamn</Label>
+                      <Input
+                        id="first_name"
+                        value={profileForm.first_name}
+                        onChange={(e) => setProfileForm({ ...profileForm, first_name: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="last_name">Efternamn</Label>
+                      <Input
+                        id="last_name"
+                        value={profileForm.last_name}
+                        onChange={(e) => setProfileForm({ ...profileForm, last_name: e.target.value })}
+                        className="bg-background border-border"
+                      />
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+                  <div>
+                    <Label htmlFor="email">E-post</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={profileForm.email}
+                      onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button 
+                      variant="gradient" 
+                      onClick={handleUpdateProfile}
+                      disabled={updatingProfile}
+                      className="w-full"
+                    >
+                      {updatingProfile ? "Sparar..." : "Spara ändringar"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Mobile Content - Password */}
+            {activeTab === "password" && (
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Lock className="h-5 w-5" />
+                    <span>Ändra lösenord</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label htmlFor="new_password">Nytt lösenord</Label>
+                    <Input
+                      id="new_password"
+                      type="password"
+                      value={passwordForm.new_password}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="confirm_password">Bekräfta nytt lösenord</Label>
+                    <Input
+                      id="confirm_password"
+                      type="password"
+                      value={passwordForm.confirm_password}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button 
+                      variant="gradient" 
+                      onClick={handleChangePassword}
+                      disabled={changingPassword || !passwordForm.new_password || !passwordForm.confirm_password}
+                      className="w-full"
+                    >
+                      {changingPassword ? "Ändrar..." : "Ändra lösenord"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Mobile Content - Contact */}
+            {activeTab === "contact" && (
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Mail className="h-5 w-5" />
+                    <span>Kontakta oss</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="contact_name">Namn *</Label>
+                      <Input
+                        id="contact_name"
+                        value={contactForm.name}
+                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contact_email">E-post *</Label>
+                      <Input
+                        id="contact_email"
+                        type="email"
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="contact_subject">Ämne</Label>
+                    <Input
+                      id="contact_subject"
+                      value={contactForm.subject}
+                      onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="contact_message">Meddelande *</Label>
+                    <Textarea
+                      id="contact_message"
+                      rows={4}
+                      value={contactForm.message}
+                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                      className="bg-background border-border"
+                      placeholder="Beskriv ditt meddelande..."
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button 
+                      variant="gradient" 
+                      onClick={handleSendMessage}
+                      disabled={sendingMessage || !contactForm.name || !contactForm.email || !contactForm.message}
+                      className="w-full"
+                    >
+                      {sendingMessage ? "Skickar..." : "Skicka meddelande"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Mobile Content - Support */}
+            {activeTab === "support" && (
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Heart className="h-5 w-5" />
+                    <span>Stöd utvecklingen</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="text-center space-y-4">
+                    <p className="text-muted-foreground">
+                      Gillar du denna app? Hjälp oss att fortsätta utveckla den!
+                    </p>
+                    <div className="grid grid-cols-1 gap-3">
+                      <Button variant="outline" className="w-full flex items-center space-x-2">
+                        <Heart className="h-4 w-4" />
+                        <span>Ge oss en stjärna ⭐</span>
+                      </Button>
+                      <Button variant="outline" className="w-full flex items-center space-x-2">
+                        <ExternalLink className="h-4 w-4" />
+                        <span>Dela med vänner</span>
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="border-t border-border pt-6">
+                    <h3 className="font-semibold mb-2">Stöd oss ekonomiskt</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Ditt stöd hjälper oss att hålla appen kostnadsfri och utveckla nya funktioner.
+                    </p>
+                    <div className="grid grid-cols-1 gap-3">
+                      <Button variant="outline" size="sm" className="w-full">
+                        ☕ Köp en kaffe - 30 kr
+                      </Button>
+                      <Button variant="outline" size="sm" className="w-full">
+                        🍕 Köp en pizza - 100 kr
+                      </Button>
+                      <Button variant="gradient" size="sm" className="w-full">
+                        💝 Månadsvis stöd - 50 kr
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Mobile Content - About */}
+            {activeTab === "about" && (
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Info className="h-5 w-5" />
+                    <span>Om appen</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="text-center space-y-4">
+                    <div className="text-6xl">🚗</div>
+                    <div>
+                      <h2 className="text-2xl font-bold">Garage Manager</h2>
+                      <p className="text-muted-foreground">Version 1.0.0</p>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      En enkel och effektiv app för att hantera dina fordon, service och underhåll. 
+                      Utvecklad med kärlek för bilentusiaster.
+                    </p>
+                  </div>
+                  
+                  <div className="border-t border-border pt-6 space-y-4">
+                    <div>
+                      <h3 className="font-semibold mb-2">Funktioner</h3>
+                      <ul className="text-sm text-muted-foreground space-y-1 pl-4">
+                        <li>• Hantera flera fordon</li>
+                        <li>• Spåra service och underhåll</li>
+                        <li>• Exportera data till Excel/PDF</li>
+                        <li>• Säker molnlagring</li>
+                        <li>• Fungerar offline</li>
+                      </ul>
+                    </div>
+                    
+                    <div>
+                      <h3 className="font-semibold mb-2">Utvecklad med</h3>
+                      <div className="flex flex-wrap gap-2">
+                        <span className="px-2 py-1 bg-muted rounded text-xs">React</span>
+                        <span className="px-2 py-1 bg-muted rounded text-xs">TypeScript</span>
+                        <span className="px-2 py-1 bg-muted rounded text-xs">Supabase</span>
+                        <span className="px-2 py-1 bg-muted rounded text-xs">Tailwind CSS</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="border-t border-border pt-6 text-center">
+                    <p className="text-xs text-muted-foreground">
+                      © 2024 Garage Manager. Alla rättigheter förbehållna.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        ) : (
+          // Desktop: Original Tabs Layout
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 sm:space-y-6">
+            <TabsList className="grid grid-cols-5 w-full">
+              {menuItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <TabsTrigger key={item.id} value={item.id} className="flex items-center justify-center space-x-2">
+                    <Icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+
+            {/* Profile Tab */}
+            <TabsContent value="profile">
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <User className="h-5 w-5" />
+                    <span>Profilinformation</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="first_name_desktop">Förnamn</Label>
+                      <Input
+                        id="first_name_desktop"
+                        value={profileForm.first_name}
+                        onChange={(e) => setProfileForm({ ...profileForm, first_name: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="last_name_desktop">Efternamn</Label>
+                      <Input
+                        id="last_name_desktop"
+                        value={profileForm.last_name}
+                        onChange={(e) => setProfileForm({ ...profileForm, last_name: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="email_desktop">E-post</Label>
+                    <Input
+                      id="email_desktop"
+                      type="email"
+                      value={profileForm.email}
+                      onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button 
+                      variant="gradient" 
+                      onClick={handleUpdateProfile}
+                      disabled={updatingProfile}
+                      className="w-full sm:w-auto"
+                    >
+                      {updatingProfile ? "Sparar..." : "Spara ändringar"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Password Tab */}
+            <TabsContent value="password">
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Lock className="h-5 w-5" />
+                    <span>Ändra lösenord</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label htmlFor="new_password_desktop">Nytt lösenord</Label>
+                    <Input
+                      id="new_password_desktop"
+                      type="password"
+                      value={passwordForm.new_password}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="confirm_password_desktop">Bekräfta nytt lösenord</Label>
+                    <Input
+                      id="confirm_password_desktop"
+                      type="password"
+                      value={passwordForm.confirm_password}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button 
+                      variant="gradient" 
+                      onClick={handleChangePassword}
+                      disabled={changingPassword || !passwordForm.new_password || !passwordForm.confirm_password}
+                      className="w-full sm:w-auto"
+                    >
+                      {changingPassword ? "Ändrar..." : "Ändra lösenord"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Contact Tab */}
+            <TabsContent value="contact">
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Mail className="h-5 w-5" />
+                    <span>Kontakta oss</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="contact_name_desktop">Namn *</Label>
+                      <Input
+                        id="contact_name_desktop"
+                        value={contactForm.name}
+                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contact_email_desktop">E-post *</Label>
+                      <Input
+                        id="contact_email_desktop"
+                        type="email"
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="contact_subject_desktop">Ämne</Label>
+                    <Input
+                      id="contact_subject_desktop"
+                      value={contactForm.subject}
+                      onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                      className="bg-background border-border"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="contact_message_desktop">Meddelande *</Label>
+                    <Textarea
+                      id="contact_message_desktop"
+                      rows={4}
+                      value={contactForm.message}
+                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                      className="bg-background border-border"
+                      placeholder="Beskriv ditt meddelande..."
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button 
+                      variant="gradient" 
+                      onClick={handleSendMessage}
+                      disabled={sendingMessage || !contactForm.name || !contactForm.email || !contactForm.message}
+                      className="w-full sm:w-auto"
+                    >
+                      {sendingMessage ? "Skickar..." : "Skicka meddelande"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Support Tab */}
+            <TabsContent value="support">
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Heart className="h-5 w-5" />
+                    <span>Stöd utvecklingen</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="text-center space-y-4">
+                    <p className="text-muted-foreground">
+                      Gillar du denna app? Hjälp oss att fortsätta utveckla den!
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <Button variant="outline" className="w-full flex items-center space-x-2">
+                        <Heart className="h-4 w-4" />
+                        <span>Ge oss en stjärna ⭐</span>
+                      </Button>
+                      <Button variant="outline" className="w-full flex items-center space-x-2">
+                        <ExternalLink className="h-4 w-4" />
+                        <span>Dela med vänner</span>
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="border-t border-border pt-6">
+                    <h3 className="font-semibold mb-2">Stöd oss ekonomiskt</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Ditt stöd hjälper oss att hålla appen kostnadsfri och utveckla nya funktioner.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <Button variant="outline" size="sm" className="w-full">
+                        ☕ Köp en kaffe - 30 kr
+                      </Button>
+                      <Button variant="outline" size="sm" className="w-full">
+                        🍕 Köp en pizza - 100 kr
+                      </Button>
+                      <Button variant="gradient" size="sm" className="w-full">
+                        💝 Månadsvis stöd - 50 kr
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* About Tab */}
+            <TabsContent value="about">
+              <Card className="bg-gradient-card border-border shadow-card">
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Info className="h-5 w-5" />
+                    <span>Om appen</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="text-center space-y-4">
+                    <div className="text-6xl">🚗</div>
+                    <div>
+                      <h2 className="text-2xl font-bold">Garage Manager</h2>
+                      <p className="text-muted-foreground">Version 1.0.0</p>
+                    </div>
+                    <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                      En enkel och effektiv app för att hantera dina fordon, service och underhåll. 
+                      Utvecklad med kärlek för bilentusiaster.
+                    </p>
+                  </div>
+                  
+                  <div className="border-t border-border pt-6 space-y-4">
+                    <div>
+                      <h3 className="font-semibold mb-2">Funktioner</h3>
+                      <ul className="text-sm text-muted-foreground space-y-1 pl-4">
+                        <li>• Hantera flera fordon</li>
+                        <li>• Spåra service och underhåll</li>
+                        <li>• Exportera data till Excel/PDF</li>
+                        <li>• Säker molnlagring</li>
+                        <li>• Fungerar offline</li>
+                      </ul>
+                    </div>
+                    
+                    <div>
+                      <h3 className="font-semibold mb-2">Utvecklad med</h3>
+                      <div className="flex flex-wrap gap-2">
+                        <span className="px-2 py-1 bg-muted rounded text-xs">React</span>
+                        <span className="px-2 py-1 bg-muted rounded text-xs">TypeScript</span>
+                        <span className="px-2 py-1 bg-muted rounded text-xs">Supabase</span>
+                        <span className="px-2 py-1 bg-muted rounded text-xs">Tailwind CSS</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="border-t border-border pt-6 text-center">
+                    <p className="text-xs text-muted-foreground">
+                      © 2024 Garage Manager. Alla rättigheter förbehållna.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        )}
       </main>
     </AnimatedPage>
   );
