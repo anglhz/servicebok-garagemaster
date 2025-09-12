@@ -78,6 +78,56 @@ interface VehicleSpecData {
   }>;
 }
 
+// Helpers to parse n8n vehicle-spec JSON into internal shape
+const stripHtml = (s: string) => s?.replace(/<[^>]*>/g, '').trim();
+
+const parseVehicleSpecJson = (text: string): VehicleSpecData => {
+  let raw: any;
+  try { raw = JSON.parse(text); } catch { return {}; }
+  const obj = Array.isArray(raw) ? raw[0] : raw;
+  if (!obj) return {};
+  const svcSrc = obj.serviceintervaller || obj.serviceIntervals || [];
+  const oilSrc = obj.motorvätskor || obj.engineOils || [];
+  const parseIntSafe = (s?: string) => {
+    if (!s) return undefined;
+    const m = s.match(/([\d\s]+)\s*mil/i);
+    return m ? parseInt(m[1].replace(/\s/g, '')) : undefined;
+  };
+  const parseYears = (s?: string) => {
+    if (!s) return undefined;
+    const m = s.match(/(\d+)\s*år/i);
+    return m ? parseInt(m[1]) : undefined;
+  };
+  const serviceIntervals = svcSrc.map((item: any) => {
+    const label = item.etikett || item.label || '';
+    const value = stripHtml(item["värde"] ?? item.value ?? '');
+    const intervalKm = parseIntSafe(value);
+    const intervalYears = parseYears(value);
+    const data: any = { name: label };
+    if (intervalKm) data.intervalKm = intervalKm;
+    if (intervalYears) data.intervalYears = intervalYears;
+    if (!intervalKm && !intervalYears) data.description = value;
+    return data;
+  });
+
+  // Engine oils
+  let volumeLiters: number | undefined;
+  let types: string[] = [];
+  oilSrc.forEach((item: any) => {
+    const label = (item.etikett || '').toLowerCase();
+    const value = stripHtml(item["värde"] ?? '');
+    if (label.includes('volym')) {
+      const num = value.replace(',', '.').match(/([0-9]+(?:\.[0-9]+)?)/);
+      volumeLiters = num ? parseFloat(num[1]) : volumeLiters;
+    } else if (label.includes('viskositet') || label.includes('motorolja')) {
+      const parts = value.split('|').map((p) => p.trim()).filter(Boolean);
+      if (parts.length) types = parts;
+    }
+  });
+  const engineOils = types.length ? types.map((t: string) => ({ type: t, volume: volumeLiters })) : (volumeLiters ? [{ type: 'Motorolja', volume: volumeLiters }] : undefined);
+  return { serviceIntervals, engineOils };
+};
+
 const VehicleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -228,9 +278,9 @@ const VehicleDetail = () => {
       if (data) {
         const text = await data.text();
         console.log('Downloaded JSON text:', text);
-        const jsonData = JSON.parse(text);
-        console.log('Parsed JSON data:', jsonData);
-        setVehicleSpecData(jsonData);
+        const transformed = parseVehicleSpecJson(text);
+        console.log('Transformed spec data:', transformed);
+        setVehicleSpecData(transformed);
         
         toast({
           title: "Fordonsdata laddad",
