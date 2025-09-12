@@ -1073,28 +1073,25 @@ const VehicleDetail = () => {
 
                 {/* Vehicle Spec Data from n8n */}
                 {loadingSpecData ? (
-                  <div className="mb-4 p-3 bg-green-50/50 border border-green-200/50 rounded-lg">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600 mx-auto mb-2"></div>
-                    <p className="text-xs text-green-700 text-center">Laddar fordonsdata från n8n...</p>
+                  <div className="mb-4 p-3 border rounded-lg">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mx-auto mb-2"></div>
+                    <p className="text-xs text-muted-foreground text-center">Laddar fordonsdata...</p>
                   </div>
                 ) : vehicleSpecData?.serviceIntervals ? (
                   <div className="mb-4 space-y-2">
-                    <div className="p-3 bg-green-50/50 border border-green-200/50 rounded-lg">
-                      <p className="text-xs text-green-700 font-semibold mb-2">📋 Rekommenderade serviceintervaller från n8n:</p>
-                      {vehicleSpecData.serviceIntervals.map((interval, index) => (
-                        <div key={index} className="mb-2 p-2 bg-white/80 rounded border border-green-100">
-                          <p className="text-xs font-medium text-green-800">{interval.name}</p>
-                          <div className="text-xs text-green-600">
-                            {interval.intervalKm && <span>{interval.intervalKm} mil</span>}
-                            {interval.intervalKm && interval.intervalYears && <span> • </span>}
-                            {interval.intervalYears && <span>{interval.intervalYears} år</span>}
-                          </div>
-                          {interval.description && (
-                            <p className="text-xs text-green-600 mt-1">{interval.description}</p>
-                          )}
+                    {vehicleSpecData.serviceIntervals.map((interval, index) => (
+                      <div key={index} className="p-3 rounded-lg bg-background/50">
+                        <p className="font-medium text-sm">{interval.name}</p>
+                        <div className="text-xs text-muted-foreground">
+                          {interval.intervalKm && <span>{interval.intervalKm} mil</span>}
+                          {interval.intervalKm && interval.intervalYears && <span> • </span>}
+                          {interval.intervalYears && <span>{interval.intervalYears} år</span>}
                         </div>
-                      ))}
-                    </div>
+                        {interval.description && (
+                          <p className="text-xs text-muted-foreground mt-1">{interval.description}</p>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 ) : null}
                 {serviceIntervals.map((interval, index) => (
@@ -1206,22 +1203,19 @@ const VehicleDetail = () => {
               <CardContent className="space-y-3">
                 {/* Vehicle Spec Data from n8n */}
                 {vehicleSpecData?.engineOils && (
-                  <div className="mb-4 p-3 bg-green-50/50 border border-green-200/50 rounded-lg">
-                    <p className="text-xs text-green-700 font-semibold mb-2">🛢️ Rekommenderade motoroljor från n8n:</p>
-                    <div className="space-y-2">
-                      {vehicleSpecData.engineOils.map((oil, index) => (
-                        <div key={index} className="p-2 bg-white/80 rounded border border-green-100">
-                          <p className="text-xs font-medium text-green-800">{oil.type}</p>
-                          <div className="text-xs text-green-600">
-                            {oil.volume && <span>{oil.volume}L</span>}
-                            {oil.brand && <span> • {oil.brand}</span>}
-                          </div>
-                          {oil.specification && (
-                            <p className="text-xs text-green-600 mt-1">{oil.specification}</p>
-                          )}
+                  <div className="mb-4 space-y-2">
+                    {vehicleSpecData.engineOils.map((oil, index) => (
+                      <div key={index} className="p-3 rounded-lg bg-background/50">
+                        <p className="font-medium text-sm">{oil.type}</p>
+                        <div className="text-xs text-muted-foreground">
+                          {oil.volume && <span>{oil.volume}L</span>}
+                          {oil.brand && <span> • {oil.brand}</span>}
                         </div>
-                      ))}
-                    </div>
+                        {oil.specification && (
+                          <p className="text-xs text-muted-foreground mt-1">{oil.specification}</p>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 )}
 
