@@ -271,19 +271,21 @@ const Settings = () => {
       {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center h-16 space-x-4">
+          <div className="flex items-center h-16 space-x-2 sm:space-x-4">
             <Button 
               variant="ghost" 
               size="sm" 
               onClick={() => navigate("/garage")}
+              className="flex-shrink-0"
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Tillbaka till garage
+              <ArrowLeft className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Tillbaka till garage</span>
+              <span className="sm:hidden">Tillbaka</span>
             </Button>
-            <div className="h-8 w-px bg-border" />
-            <div>
-              <h1 className="text-xl font-bold text-foreground">Inställningar</h1>
-              <p className="text-sm text-muted-foreground">
+            <div className="h-8 w-px bg-border hidden sm:block" />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-xl font-bold text-foreground truncate">Inställningar</h1>
+              <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">
                 Hantera ditt konto och preferenser
               </p>
             </div>
@@ -292,30 +294,32 @@ const Settings = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="profile" className="flex items-center space-x-2">
-              <User className="h-4 w-4" />
-              <span>Profil</span>
-            </TabsTrigger>
-            <TabsTrigger value="password" className="flex items-center space-x-2">
-              <Lock className="h-4 w-4" />
-              <span>Lösenord</span>
-            </TabsTrigger>
-            <TabsTrigger value="contact" className="flex items-center space-x-2">
-              <Mail className="h-4 w-4" />
-              <span>Kontakt</span>
-            </TabsTrigger>
-            <TabsTrigger value="support" className="flex items-center space-x-2">
-              <Heart className="h-4 w-4" />
-              <span>Stöd</span>
-            </TabsTrigger>
-            <TabsTrigger value="about" className="flex items-center space-x-2">
-              <Info className="h-4 w-4" />
-              <span>Om appen</span>
-            </TabsTrigger>
-          </TabsList>
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
+          <div className="w-full overflow-x-auto">
+            <TabsList className="grid grid-cols-5 w-full min-w-max sm:min-w-full">
+              <TabsTrigger value="profile" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
+                <User className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="text-xs sm:text-sm">Profil</span>
+              </TabsTrigger>
+              <TabsTrigger value="password" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
+                <Lock className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="text-xs sm:text-sm">Lösenord</span>
+              </TabsTrigger>
+              <TabsTrigger value="contact" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
+                <Mail className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="text-xs sm:text-sm">Kontakt</span>
+              </TabsTrigger>
+              <TabsTrigger value="support" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
+                <Heart className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="text-xs sm:text-sm">Stöd</span>
+              </TabsTrigger>
+              <TabsTrigger value="about" className="flex items-center justify-center space-x-1 sm:space-x-2 px-2 sm:px-3">
+                <Info className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="text-xs sm:text-sm">Om</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Profile Tab */}
           <TabsContent value="profile">
@@ -326,27 +330,27 @@ const Settings = () => {
                   <span>Profilinformation</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="first_name">Förnamn</Label>
-                    <Input
-                      id="first_name"
-                      value={profileForm.first_name}
-                      onChange={(e) => setProfileForm({ ...profileForm, first_name: e.target.value })}
-                      className="bg-background border-border"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="last_name">Efternamn</Label>
-                    <Input
-                      id="last_name"
-                      value={profileForm.last_name}
-                      onChange={(e) => setProfileForm({ ...profileForm, last_name: e.target.value })}
-                      className="bg-background border-border"
-                    />
-                  </div>
-                </div>
+               <CardContent className="space-y-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <div>
+                     <Label htmlFor="first_name">Förnamn</Label>
+                     <Input
+                       id="first_name"
+                       value={profileForm.first_name}
+                       onChange={(e) => setProfileForm({ ...profileForm, first_name: e.target.value })}
+                       className="bg-background border-border"
+                     />
+                   </div>
+                   <div>
+                     <Label htmlFor="last_name">Efternamn</Label>
+                     <Input
+                       id="last_name"
+                       value={profileForm.last_name}
+                       onChange={(e) => setProfileForm({ ...profileForm, last_name: e.target.value })}
+                       className="bg-background border-border"
+                     />
+                   </div>
+                 </div>
                 <div>
                   <Label htmlFor="email">E-post</Label>
                   <Input
@@ -357,15 +361,16 @@ const Settings = () => {
                     className="bg-background border-border"
                   />
                 </div>
-                <div className="flex justify-end">
-                  <Button 
-                    variant="gradient" 
-                    onClick={handleUpdateProfile}
-                    disabled={updatingProfile}
-                  >
-                    {updatingProfile ? "Sparar..." : "Spara ändringar"}
-                  </Button>
-                </div>
+                 <div className="flex justify-end">
+                   <Button 
+                     variant="gradient" 
+                     onClick={handleUpdateProfile}
+                     disabled={updatingProfile}
+                     className="w-full sm:w-auto"
+                   >
+                     {updatingProfile ? "Sparar..." : "Spara ändringar"}
+                   </Button>
+                 </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -400,15 +405,16 @@ const Settings = () => {
                     className="bg-background border-border"
                   />
                 </div>
-                <div className="flex justify-end">
-                  <Button 
-                    variant="gradient" 
-                    onClick={handleChangePassword}
-                    disabled={changingPassword || !passwordForm.new_password || !passwordForm.confirm_password}
-                  >
-                    {changingPassword ? "Ändrar..." : "Ändra lösenord"}
-                  </Button>
-                </div>
+                 <div className="flex justify-end">
+                   <Button 
+                     variant="gradient" 
+                     onClick={handleChangePassword}
+                     disabled={changingPassword || !passwordForm.new_password || !passwordForm.confirm_password}
+                     className="w-full sm:w-auto"
+                   >
+                     {changingPassword ? "Ändrar..." : "Ändra lösenord"}
+                   </Button>
+                 </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -422,28 +428,28 @@ const Settings = () => {
                   <span>Kontakta oss</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="contact_name">Namn *</Label>
-                    <Input
-                      id="contact_name"
-                      value={contactForm.name}
-                      onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                      className="bg-background border-border"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="contact_email">E-post *</Label>
-                    <Input
-                      id="contact_email"
-                      type="email"
-                      value={contactForm.email}
-                      onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                      className="bg-background border-border"
-                    />
-                  </div>
-                </div>
+               <CardContent className="space-y-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <div>
+                     <Label htmlFor="contact_name">Namn *</Label>
+                     <Input
+                       id="contact_name"
+                       value={contactForm.name}
+                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                       className="bg-background border-border"
+                     />
+                   </div>
+                   <div>
+                     <Label htmlFor="contact_email">E-post *</Label>
+                     <Input
+                       id="contact_email"
+                       type="email"
+                       value={contactForm.email}
+                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                       className="bg-background border-border"
+                     />
+                   </div>
+                 </div>
                 <div>
                   <Label htmlFor="contact_subject">Ämne</Label>
                   <Input
@@ -464,15 +470,16 @@ const Settings = () => {
                     placeholder="Beskriv ditt meddelande..."
                   />
                 </div>
-                <div className="flex justify-end">
-                  <Button 
-                    variant="gradient" 
-                    onClick={handleSendMessage}
-                    disabled={sendingMessage || !contactForm.name || !contactForm.email || !contactForm.message}
-                  >
-                    {sendingMessage ? "Skickar..." : "Skicka meddelande"}
-                  </Button>
-                </div>
+                 <div className="flex justify-end">
+                   <Button 
+                     variant="gradient" 
+                     onClick={handleSendMessage}
+                     disabled={sendingMessage || !contactForm.name || !contactForm.email || !contactForm.message}
+                     className="w-full sm:w-auto"
+                   >
+                     {sendingMessage ? "Skickar..." : "Skicka meddelande"}
+                   </Button>
+                 </div>
               </CardContent>
             </Card>
           </TabsContent>
