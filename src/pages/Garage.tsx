@@ -156,6 +156,27 @@ const Garage = () => {
 
       if (error) throw error;
 
+      // Trigger N8N workflow with registration number
+      try {
+        const { error: webhookError } = await supabase.functions.invoke('trigger-n8n-workflow', {
+          body: {
+            registrationNumber: registrationNumber.toUpperCase(),
+            vehicleData: {
+              make: make.trim() || null,
+              model: model.trim() || null,
+              year: year.trim() ? parseInt(year) : null
+            }
+          }
+        });
+
+        if (webhookError) {
+          console.error('N8N webhook error:', webhookError);
+        }
+      } catch (webhookError) {
+        console.error('Failed to trigger N8N workflow:', webhookError);
+        // Don't throw - vehicle was created successfully, webhook failure is non-critical
+      }
+
       await notificationSuccess();
       toast({
         title: "Framgång",
