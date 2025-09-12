@@ -63,6 +63,21 @@ interface EngineOil {
   updated_at: string;
 }
 
+interface VehicleSpecData {
+  serviceIntervals?: Array<{
+    name: string;
+    intervalKm?: number;
+    intervalYears?: number;
+    description?: string;
+  }>;
+  engineOils?: Array<{
+    type: string;
+    volume?: number;
+    brand?: string;
+    specification?: string;
+  }>;
+}
+
 const VehicleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -107,6 +122,8 @@ const VehicleDetail = () => {
   const [loading, setLoading] = useState(true);
   const [loadingServices, setLoadingServices] = useState(false);
   const [loadingOils, setLoadingOils] = useState(false);
+  const [vehicleSpecData, setVehicleSpecData] = useState<VehicleSpecData | null>(null);
+  const [loadingSpecData, setLoadingSpecData] = useState(false);
   
   // Image viewer state
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
@@ -190,6 +207,39 @@ const VehicleDetail = () => {
     setLoadingIntervals(false);
   }, [id, toast]);
 
+  const fetchVehicleSpecData = useCallback(async () => {
+    if (!vehicle?.registration_number) return;
+    
+    setLoadingSpecData(true);
+    try {
+      const fileName = `${vehicle.registration_number}.json`;
+      const { data, error } = await supabase.storage
+        .from('vehicle-specs')
+        .download(fileName);
+
+      if (error) {
+        console.log('No spec data file found for this vehicle');
+        setVehicleSpecData(null);
+        return;
+      }
+
+      if (data) {
+        const text = await data.text();
+        const jsonData = JSON.parse(text);
+        setVehicleSpecData(jsonData);
+        
+        toast({
+          title: "Fordonsdata laddad",
+          description: "Serviceinformation från n8n har laddats",
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching vehicle spec data:', error);
+    } finally {
+      setLoadingSpecData(false);
+    }
+  }, [vehicle?.registration_number, toast]);
+
   useEffect(() => {
     const fetchVehicle = async () => {
       if (!id) return;
@@ -221,6 +271,13 @@ const VehicleDetail = () => {
       fetchServiceIntervals();
     }
   }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, toast]);
+
+  // Fetch vehicle spec data when vehicle data is loaded
+  useEffect(() => {
+    if (vehicle?.registration_number) {
+      fetchVehicleSpecData();
+    }
+  }, [vehicle?.registration_number, fetchVehicleSpecData]);
 
   // Use only custom intervals
   const serviceIntervals: ServiceInterval[] = customServiceIntervals;
@@ -958,6 +1015,33 @@ const VehicleDetail = () => {
                     Kolla på car.info för mer information
                   </a>
                 </div>
+
+                {/* Vehicle Spec Data from n8n */}
+                {loadingSpecData ? (
+                  <div className="mb-4 p-3 bg-green-50/50 border border-green-200/50 rounded-lg">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600 mx-auto mb-2"></div>
+                    <p className="text-xs text-green-700 text-center">Laddar fordonsdata från n8n...</p>
+                  </div>
+                ) : vehicleSpecData?.serviceIntervals ? (
+                  <div className="mb-4 space-y-2">
+                    <div className="p-3 bg-green-50/50 border border-green-200/50 rounded-lg">
+                      <p className="text-xs text-green-700 font-semibold mb-2">📋 Rekommenderade serviceintervaller från n8n:</p>
+                      {vehicleSpecData.serviceIntervals.map((interval, index) => (
+                        <div key={index} className="mb-2 p-2 bg-white/80 rounded border border-green-100">
+                          <p className="text-xs font-medium text-green-800">{interval.name}</p>
+                          <div className="text-xs text-green-600">
+                            {interval.intervalKm && <span>{interval.intervalKm} mil</span>}
+                            {interval.intervalKm && interval.intervalYears && <span> • </span>}
+                            {interval.intervalYears && <span>{interval.intervalYears} år</span>}
+                          </div>
+                          {interval.description && (
+                            <p className="text-xs text-green-600 mt-1">{interval.description}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
                 {serviceIntervals.map((interval, index) => (
                   <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
                     <div className="flex-1">
@@ -1065,12 +1149,33 @@ const VehicleDetail = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                {/* Vehicle Spec Data from n8n */}
+                {vehicleSpecData?.engineOils && (
+                  <div className="mb-4 p-3 bg-green-50/50 border border-green-200/50 rounded-lg">
+                    <p className="text-xs text-green-700 font-semibold mb-2">🛢️ Rekommenderade motoroljor från n8n:</p>
+                    <div className="space-y-2">
+                      {vehicleSpecData.engineOils.map((oil, index) => (
+                        <div key={index} className="p-2 bg-white/80 rounded border border-green-100">
+                          <p className="text-xs font-medium text-green-800">{oil.type}</p>
+                          <div className="text-xs text-green-600">
+                            {oil.volume && <span>{oil.volume}L</span>}
+                            {oil.brand && <span> • {oil.brand}</span>}
+                          </div>
+                          {oil.specification && (
+                            <p className="text-xs text-green-600 mt-1">{oil.specification}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {loadingOils ? (
                   <div className="text-center py-4">
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-2"></div>
                     <p className="text-sm text-muted-foreground">Laddar motorvätskor...</p>
                   </div>
-                ) : engineOils.length === 0 ? (
+                ) : engineOils.length === 0 && !vehicleSpecData?.engineOils ? (
                   <div className="text-center text-muted-foreground py-4">
                     <p className="text-sm">Inga motorvätskor tillagda ännu</p>
                   </div>
