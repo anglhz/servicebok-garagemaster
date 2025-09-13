@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
-import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info, Menu } from "lucide-react";
+import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info, Menu, Star, Share2, Coffee, Pizza, DollarSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -67,6 +67,7 @@ const Settings = () => {
   const [updatingProfile, setUpdatingProfile] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     fetchProfile();
@@ -244,8 +245,25 @@ const Settings = () => {
 
     setSendingMessage(true);
     try {
-      // For now, we'll show a success message
-      // In a real app, you'd send this to your contact endpoint
+      const { error } = await supabase.functions.invoke('send-contact-email', {
+        body: {
+          name: contactForm.name,
+          email: contactForm.email,
+          subject: contactForm.subject || 'Kontakt från Servicebok',
+          message: contactForm.message
+        }
+      });
+
+      if (error) {
+        console.error('Error sending message:', error);
+        toast({
+          title: "Fel",
+          description: "Kunde inte skicka meddelandet",
+          variant: "destructive"
+        });
+        return;
+      }
+
       toast({
         title: "Meddelande skickat",
         description: "Tack för ditt meddelande! Vi återkommer till dig så snart som möjligt.",
@@ -265,6 +283,49 @@ const Settings = () => {
       });
     } finally {
       setSendingMessage(false);
+    }
+  };
+
+  const handleMenuItemClick = (itemId: string) => {
+    setActiveTab(itemId);
+    setDrawerOpen(false);
+  };
+
+  const handleSupportAction = (type: 'star' | 'share' | 'coffee' | 'pizza' | 'monthly') => {
+    switch (type) {
+      case 'star':
+        // Open app store or show rating dialog
+        toast({
+          title: "Tack för ditt stöd!",
+          description: "Det betyder mycket för oss ⭐"
+        });
+        break;
+      case 'share':
+        // Share the app
+        if (navigator.share) {
+          navigator.share({
+            title: 'Servicebok - Fordonservice Spårare',
+            text: 'Kolla in denna fantastiska app för att spåra din fordons servicehistorik!',
+            url: window.location.origin
+          });
+        } else {
+          // Fallback to copy to clipboard
+          navigator.clipboard.writeText(window.location.origin);
+          toast({
+            title: "Länk kopierad",
+            description: "App-länken har kopierats till urklipp"
+          });
+        }
+        break;
+      case 'coffee':
+      case 'pizza':
+      case 'monthly':
+        // Here you would integrate with a payment provider like Stripe
+        toast({
+          title: "Tack för ditt stöd!",
+          description: "Betalningsfunktion kommer snart..."
+        });
+        break;
     }
   };
 
@@ -312,7 +373,7 @@ const Settings = () => {
           // Mobile: Hamburger Menu + Content
           <div className="space-y-4">
             {/* Mobile Menu Button */}
-            <Drawer>
+            <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
               <DrawerTrigger asChild>
                 <Button variant="outline" className="w-full flex items-center justify-center space-x-2">
                   <Menu className="h-4 w-4" />
@@ -328,7 +389,7 @@ const Settings = () => {
                         key={item.id}
                         variant={activeTab === item.id ? "default" : "ghost"}
                         className="w-full flex items-center justify-start space-x-2"
-                        onClick={() => setActiveTab(item.id)}
+                        onClick={() => handleMenuItemClick(item.id)}
                       >
                         <Icon className="h-4 w-4" />
                         <span>{item.label}</span>
@@ -517,12 +578,20 @@ const Settings = () => {
                       Gillar du denna app? Hjälp oss att fortsätta utveckla den!
                     </p>
                     <div className="grid grid-cols-1 gap-3">
-                      <Button variant="outline" className="w-full flex items-center space-x-2">
-                        <Heart className="h-4 w-4" />
+                      <Button 
+                        variant="outline" 
+                        className="w-full flex items-center space-x-2"
+                        onClick={() => handleSupportAction('star')}
+                      >
+                        <Star className="h-4 w-4" />
                         <span>Ge oss en stjärna ⭐</span>
                       </Button>
-                      <Button variant="outline" className="w-full flex items-center space-x-2">
-                        <ExternalLink className="h-4 w-4" />
+                      <Button 
+                        variant="outline" 
+                        className="w-full flex items-center space-x-2"
+                        onClick={() => handleSupportAction('share')}
+                      >
+                        <Share2 className="h-4 w-4" />
                         <span>Dela med vänner</span>
                       </Button>
                     </div>
@@ -533,14 +602,32 @@ const Settings = () => {
                       Ditt stöd hjälper oss att hålla appen kostnadsfri och utveckla nya funktioner.
                     </p>
                     <div className="grid grid-cols-1 gap-3">
-                      <Button variant="outline" size="sm" className="w-full">
-                        ☕ Köp en kaffe - 30 kr
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full flex items-center space-x-2"
+                        onClick={() => handleSupportAction('coffee')}
+                      >
+                        <Coffee className="h-4 w-4" />
+                        <span>Köp en kaffe - 30 kr</span>
                       </Button>
-                      <Button variant="outline" size="sm" className="w-full">
-                        🍕 Köp en pizza - 100 kr
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full flex items-center space-x-2"
+                        onClick={() => handleSupportAction('pizza')}
+                      >
+                        <Pizza className="h-4 w-4" />
+                        <span>Köp en pizza - 100 kr</span>
                       </Button>
-                      <Button variant="gradient" size="sm" className="w-full">
-                        💝 Månadsvis stöd - 50 kr
+                      <Button 
+                        variant="gradient" 
+                        size="sm" 
+                        className="w-full flex items-center space-x-2"
+                        onClick={() => handleSupportAction('monthly')}
+                      >
+                        <DollarSign className="h-4 w-4" />
+                        <span>Månadsvis stöd - 50 kr</span>
                       </Button>
                     </div>
                   </div>
@@ -795,12 +882,20 @@ const Settings = () => {
                       Gillar du denna app? Hjälp oss att fortsätta utveckla den!
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Button variant="outline" className="w-full flex items-center space-x-2">
-                        <Heart className="h-4 w-4" />
+                      <Button 
+                        variant="outline" 
+                        className="w-full flex items-center space-x-2"
+                        onClick={() => handleSupportAction('star')}
+                      >
+                        <Star className="h-4 w-4" />
                         <span>Ge oss en stjärna ⭐</span>
                       </Button>
-                      <Button variant="outline" className="w-full flex items-center space-x-2">
-                        <ExternalLink className="h-4 w-4" />
+                      <Button 
+                        variant="outline" 
+                        className="w-full flex items-center space-x-2"
+                        onClick={() => handleSupportAction('share')}
+                      >
+                        <Share2 className="h-4 w-4" />
                         <span>Dela med vänner</span>
                       </Button>
                     </div>
@@ -811,14 +906,32 @@ const Settings = () => {
                       Ditt stöd hjälper oss att hålla appen kostnadsfri och utveckla nya funktioner.
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <Button variant="outline" size="sm" className="w-full">
-                        ☕ Köp en kaffe - 30 kr
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full flex items-center justify-center space-x-2"
+                        onClick={() => handleSupportAction('coffee')}
+                      >
+                        <Coffee className="h-4 w-4" />
+                        <span>Köp en kaffe - 30 kr</span>
                       </Button>
-                      <Button variant="outline" size="sm" className="w-full">
-                        🍕 Köp en pizza - 100 kr
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full flex items-center justify-center space-x-2"
+                        onClick={() => handleSupportAction('pizza')}
+                      >
+                        <Pizza className="h-4 w-4" />
+                        <span>Köp en pizza - 100 kr</span>
                       </Button>
-                      <Button variant="gradient" size="sm" className="w-full">
-                        💝 Månadsvis stöd - 50 kr
+                      <Button 
+                        variant="gradient" 
+                        size="sm" 
+                        className="w-full flex items-center justify-center space-x-2"
+                        onClick={() => handleSupportAction('monthly')}
+                      >
+                        <DollarSign className="h-4 w-4" />
+                        <span>Månadsvis stöd - 50 kr</span>
                       </Button>
                     </div>
                   </div>
