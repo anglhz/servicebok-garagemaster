@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNativeApp } from "@/hooks/useNativeApp";
+import SEO from "@/components/SEO";
 
 const Index = () => {
   const navigate = useNavigate();

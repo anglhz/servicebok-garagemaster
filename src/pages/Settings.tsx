@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { AnimatedPage } from "@/components/AnimatedPage";
+import SEO from "@/components/SEO";
 
 interface Profile {
   id: string;
