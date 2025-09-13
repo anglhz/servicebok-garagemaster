@@ -193,10 +193,17 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email to tommy@fertekz.com using Resend
     try {
+      const fromDisplay = Deno.env.get('RESEND_FROM_NAME') || 'Servicebok';
+      const fromAddress = Deno.env.get('RESEND_FROM_EMAIL') || 'onboarding@resend.dev';
+      const from = `${fromDisplay} <${fromAddress}>`;
+      const toEnv = Deno.env.get('CONTACT_RECIPIENTS') || 'tommy@fertekz.com';
+      const to = toEnv.split(',').map(e => e.trim()).filter(Boolean);
+
       const emailResponse = await resend.emails.send({
-        from: "Servicebok <onboarding@resend.dev>",
-        to: ["tommy@fertekz.com"],
+        from,
+        to,
         subject: subject ? `Kontakt från ${escapeHtml(name)} - ${escapeHtml(subject)}` : `Kontakt från ${escapeHtml(name)}`,
+        reply_to: email,
         html: `
           <h2>Nytt meddelande från kontaktformuläret</h2>
           <p><strong>Från:</strong> ${escapeHtml(name)}</p>
@@ -211,6 +218,21 @@ const handler = async (req: Request): Promise<Response> => {
           <p style="color: #666; font-size: 12px;">IP: ${clientIP} | Timestamp: ${new Date().toISOString()}</p>
         `,
       });
+
+      if ((emailResponse as any)?.error) {
+        const err: any = (emailResponse as any).error;
+        console.error('Resend error:', err);
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: err.error || 'Email provider error. Verifiera domänen på resend.com och uppdatera RESEND_FROM_EMAIL/CONTACT_RECIPIENTS.' 
+          }),
+          { 
+            status: 502, 
+            headers: { "Content-Type": "application/json", ...corsHeaders }
+          }
+        );
+      }
 
       console.log("Email sent successfully:", emailResponse);
 

@@ -18,6 +18,7 @@ import { AnimatedPage } from "@/components/AnimatedPage";
 import { FileUpload } from "@/components/FileUpload";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
 import { exportToPDF, exportToExcel } from "@/lib/exportUtils";
+import SEO from "@/components/SEO";
 interface ServiceEntry {
   id: string;
   vehicle_id: string;
@@ -144,6 +145,9 @@ const VehicleDetail = () => {
   const {
     toast
   } = useToast();
+
+  // SEO
+  const seoTitleBase = 'Fordonsdetaljer – Servicebok';
 
   // Native app support
   useNativeApp();
@@ -330,6 +334,9 @@ const VehicleDetail = () => {
 
   // Use only custom intervals
   const serviceIntervals: ServiceInterval[] = customServiceIntervals;
+
+  const seoTitle = vehicle ? `${vehicle.registration_number} – Detaljer | Servicebok` : 'Fordonsdetaljer – Servicebok';
+  const seoDesc = vehicle ? `Servicehistorik och underhåll för ${vehicle.registration_number}.` : 'Visa servicehistorik och detaljer för ditt fordon.';
   const handleAddEntry = async () => {
     if (formData.date && formData.mileage && formData.workshop && id) {
       try {

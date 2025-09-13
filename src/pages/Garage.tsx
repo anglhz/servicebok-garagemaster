@@ -16,6 +16,7 @@ import { BottomNavigation } from "@/components/BottomNavigation";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { SwipeableCard } from "@/components/SwipeableCard";
 import { AnimatedPage } from "@/components/AnimatedPage";
+import SEO from "@/components/SEO";
 interface Vehicle {
   id: string;
   registration_number: string;
@@ -303,12 +304,10 @@ const Garage = () => {
       });
     }
   };
-  return <AnimatedPage animation="fade" className="min-h-screen bg-background pb-20">
-      <PullToRefreshIndicator 
-        pullDistance={pullDistance}
-        isRefreshing={isRefreshing}
-        isTriggered={isTriggered}
-      />
+  return (
+    <>
+      <SEO title="Garage – Mina fordon | Servicebok" description="Hantera dina fordon och serviceposter i Servicebok." />
+      <AnimatedPage animation="fade" className="min-h-screen bg-background pb-20">
       
       {/* Header */}
       <header className="border-b border-border bg-card">
@@ -468,6 +467,8 @@ const Garage = () => {
 
       {/* Bottom Navigation */}
       <BottomNavigation onAddVehicle={() => setIsAddDialogOpen(true)} />
-    </AnimatedPage>;
+    </AnimatedPage>
+    </>
+  );
 };
 export default Garage;

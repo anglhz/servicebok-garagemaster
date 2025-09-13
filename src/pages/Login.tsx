@@ -10,6 +10,8 @@ import { useSecureAuth } from "@/hooks/useSecureAuth";
 import { authSchema, sanitizeInput } from "@/lib/validation";
 import { z } from "zod";
 
+import SEO from "@/components/SEO";
+
 const Login = () => {
   const navigate = useNavigate();
   const { user, loading, signIn, signUp } = useSecureAuth();
@@ -127,7 +129,9 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
+    <>
+      <SEO title="Logga in – Servicebok" description="Logga in eller skapa konto för att spåra din fordonsservice." noIndex />
+      <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="mx-auto h-16 w-16 flex items-center justify-center bg-gradient-primary rounded-2xl mb-6 shadow-glow">

@@ -14,12 +14,15 @@ const Index = () => {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Laddar Servicebok...</h1>
-        <p className="text-xl text-muted-foreground">Omdirigerar dig till inloggning</p>
+    <>
+      <SEO title="Servicebok – Fordonservice Spårare" description="Spåra servicehistorik och underhåll för dina fordon med Servicebok." />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <h1 className="text-4xl font-bold mb-4">Laddar Servicebok...</h1>
+          <p className="text-xl text-muted-foreground">Omdirigerar dig till inloggning</p>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
