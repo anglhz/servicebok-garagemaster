@@ -15,36 +15,200 @@ interface ContactRequest {
   message: string;
 }
 
+// Rate limiting storage (simple in-memory for edge functions)
+const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_REQUESTS = 5; // Max 5 requests per 15 minutes per IP
+
+// Input sanitization and validation
+function sanitizeInput(input: string): string {
+  if (typeof input !== 'string') return '';
+  
+  // Remove potentially dangerous characters and normalize
+  return input
+    .trim()
+    .replace(/[<>&"']/g, '') // Remove HTML/script injection chars
+    .replace(/\s+/g, ' ') // Normalize whitespace
+    .substring(0, 1000); // Limit length
+}
+
+function escapeHtml(unsafe: string): string {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function validateEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email) && email.length <= 254;
+}
+
+function validateContactInput(data: any): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  
+  if (!data.name || typeof data.name !== 'string' || data.name.trim().length < 2) {
+    errors.push('Name must be at least 2 characters long');
+  }
+  if (data.name && data.name.length > 100) {
+    errors.push('Name must be less than 100 characters');
+  }
+  
+  if (!data.email || !validateEmail(data.email)) {
+    errors.push('Valid email is required');
+  }
+  
+  if (!data.message || typeof data.message !== 'string' || data.message.trim().length < 10) {
+    errors.push('Message must be at least 10 characters long');
+  }
+  if (data.message && data.message.length > 2000) {
+    errors.push('Message must be less than 2000 characters');
+  }
+  
+  if (data.subject && data.subject.length > 200) {
+    errors.push('Subject must be less than 200 characters');
+  }
+  
+  return { valid: errors.length === 0, errors };
+}
+
+function checkRateLimit(identifier: string): { allowed: boolean; resetTime?: number } {
+  const now = Date.now();
+  const key = identifier;
+  const existing = rateLimitStore.get(key);
+  
+  if (!existing || now > existing.resetTime) {
+    // First request or window expired, reset
+    rateLimitStore.set(key, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true };
+  }
+  
+  if (existing.count >= MAX_REQUESTS) {
+    return { allowed: false, resetTime: existing.resetTime };
+  }
+  
+  // Increment counter
+  existing.count++;
+  rateLimitStore.set(key, existing);
+  return { allowed: true };
+}
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
-  try {
-    const { name, email, subject, message }: ContactRequest = await req.json();
+  // Only allow POST requests
+  if (req.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ success: false, error: 'Method not allowed' }),
+      { 
+        status: 405, 
+        headers: { "Content-Type": "application/json", ...corsHeaders }
+      }
+    );
+  }
 
-    // Send email using a basic fetch to a mail service (you'd need to set up)
-    // For now, we'll just log and send to ntfy
-    console.log('Contact form submission:', { name, email, subject, message });
+  try {
+    // Check request size limit (10KB max)
+    const contentLength = req.headers.get('content-length');
+    if (contentLength && parseInt(contentLength) > 10240) {
+      console.log('Request rejected: Content too large');
+      return new Response(
+        JSON.stringify({ success: false, error: 'Request too large' }),
+        { 
+          status: 413, 
+          headers: { "Content-Type": "application/json", ...corsHeaders }
+        }
+      );
+    }
+
+    // Get client IP for rate limiting
+    const clientIP = req.headers.get('x-forwarded-for') || 
+                     req.headers.get('x-real-ip') || 
+                     'unknown';
+
+    // Check rate limiting
+    const rateLimitCheck = checkRateLimit(clientIP);
+    if (!rateLimitCheck.allowed) {
+      const resetInMinutes = Math.ceil((rateLimitCheck.resetTime! - Date.now()) / 60000);
+      console.log(`Rate limit exceeded for IP: ${clientIP}`);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `Too many requests. Try again in ${resetInMinutes} minutes.` 
+        }),
+        { 
+          status: 429, 
+          headers: { 
+            "Content-Type": "application/json", 
+            "Retry-After": resetInMinutes.toString(),
+            ...corsHeaders 
+          }
+        }
+      );
+    }
+
+    // Parse and validate request body
+    let requestData;
+    try {
+      requestData = await req.json();
+    } catch (parseError) {
+      console.log('Request rejected: Invalid JSON');
+      return new Response(
+        JSON.stringify({ success: false, error: 'Invalid request format' }),
+        { 
+          status: 400, 
+          headers: { "Content-Type": "application/json", ...corsHeaders }
+        }
+      );
+    }
+
+    // Validate input
+    const validation = validateContactInput(requestData);
+    if (!validation.valid) {
+      console.log('Request rejected: Validation failed', validation.errors);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `Validation failed: ${validation.errors.join(', ')}` 
+        }),
+        { 
+          status: 400, 
+          headers: { "Content-Type": "application/json", ...corsHeaders }
+        }
+      );
+    }
+
+    // Extract and sanitize inputs
+    const name = sanitizeInput(requestData.name);
+    const email = sanitizeInput(requestData.email);
+    const subject = requestData.subject ? sanitizeInput(requestData.subject) : '';
+    const message = sanitizeInput(requestData.message);
+
+    console.log('Contact form submission (sanitized):', { name, email, subject: subject || 'No subject', messageLength: message.length });
 
     // Send email to tommy@fertekz.com using Resend
     try {
       const emailResponse = await resend.emails.send({
         from: "Servicebok <onboarding@resend.dev>",
         to: ["tommy@fertekz.com"],
-        subject: subject ? `Kontakt från ${name} - ${subject}` : `Kontakt från ${name}`,
+        subject: subject ? `Kontakt från ${escapeHtml(name)} - ${escapeHtml(subject)}` : `Kontakt från ${escapeHtml(name)}`,
         html: `
           <h2>Nytt meddelande från kontaktformuläret</h2>
-          <p><strong>Från:</strong> ${name}</p>
-          <p><strong>E-post:</strong> ${email}</p>
-          ${subject ? `<p><strong>Ämne:</strong> ${subject}</p>` : ''}
+          <p><strong>Från:</strong> ${escapeHtml(name)}</p>
+          <p><strong>E-post:</strong> ${escapeHtml(email)}</p>
+          ${subject ? `<p><strong>Ämne:</strong> ${escapeHtml(subject)}</p>` : ''}
           
           <h3>Meddelande:</h3>
-          <p>${message.replace(/\n/g, '<br>')}</p>
+          <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
           
           <hr>
           <p><em>Skickat från Servicebok app</em></p>
+          <p style="color: #666; font-size: 12px;">IP: ${clientIP} | Timestamp: ${new Date().toISOString()}</p>
         `,
       });
 
@@ -64,13 +228,14 @@ const handler = async (req: Request): Promise<Response> => {
 Nytt meddelande från kontaktformuläret:
 
 Från: ${name} (${email})
-Ämne: ${subject}
+Ämne: ${subject || 'Inget ämne angivet'}
 
 Meddelande:
 ${message}
 
 ---
 Skickat från Servicebok app
+IP: ${clientIP}
           `.trim()
         });
 
@@ -109,7 +274,7 @@ Skickat från Servicebok app
     return new Response(
       JSON.stringify({ 
         success: false, 
-        error: error.message 
+        error: 'An error occurred while processing your request' 
       }),
       {
         status: 500,

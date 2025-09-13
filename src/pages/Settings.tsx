@@ -243,9 +243,28 @@ const Settings = () => {
       return;
     }
 
+    // Basic client-side validation (server-side is more thorough)
+    if (contactForm.name.length < 2) {
+      toast({
+        title: "Fel",
+        description: "Namnet måste vara minst 2 tecken",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (contactForm.message.length < 10) {
+      toast({
+        title: "Fel", 
+        description: "Meddelandet måste vara minst 10 tecken",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setSendingMessage(true);
     try {
-      const { error } = await supabase.functions.invoke('send-contact-email', {
+      const { data, error } = await supabase.functions.invoke('send-contact-email', {
         body: {
           name: contactForm.name,
           email: contactForm.email,
@@ -256,11 +275,60 @@ const Settings = () => {
 
       if (error) {
         console.error('Error sending message:', error);
-        toast({
-          title: "Fel",
-          description: "Kunde inte skicka meddelandet",
-          variant: "destructive"
-        });
+        
+        // Handle specific error types
+        if (error.message && error.message.includes('Too many requests')) {
+          toast({
+            title: "För många försök",
+            description: "Du har skickat för många meddelanden. Vänta en stund innan du försöker igen.",
+            variant: "destructive"
+          });
+        } else if (error.message && error.message.includes('Validation failed')) {
+          toast({
+            title: "Fel i formuläret",
+            description: "Kontrollera att alla fält är korrekt ifyllda och försök igen.",
+            variant: "destructive"
+          });
+        } else if (error.message && error.message.includes('Request too large')) {
+          toast({
+            title: "Meddelandet är för stort",
+            description: "Förkorta ditt meddelande och försök igen.",
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "Fel",
+            description: "Kunde inte skicka meddelandet. Försök igen senare.",
+            variant: "destructive"
+          });
+        }
+        return;
+      }
+
+      // Check if the response indicates success
+      if (data && !data.success) {
+        console.error('Function returned error:', data.error);
+        
+        // Handle function-level errors
+        if (data.error && data.error.includes('Too many requests')) {
+          toast({
+            title: "För många försök",
+            description: "Du har skickat för många meddelanden. Vänta en stund innan du försöker igen.",
+            variant: "destructive"
+          });
+        } else if (data.error && data.error.includes('Validation failed')) {
+          toast({
+            title: "Fel i formuläret",
+            description: "Kontrollera att alla fält är korrekt ifyllda och försök igen.",
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "Fel",
+            description: data.error || "Kunde inte skicka meddelandet",
+            variant: "destructive"
+          });
+        }
         return;
       }
 
@@ -274,13 +342,23 @@ const Settings = () => {
         subject: "",
         message: ""
       }));
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error sending message:', error);
-      toast({
-        title: "Fel",
-        description: "Kunde inte skicka meddelandet",
-        variant: "destructive"
-      });
+      
+      // Handle network/connection errors
+      if (error.message && error.message.includes('Failed to fetch')) {
+        toast({
+          title: "Anslutningsfel",
+          description: "Kontrollera din internetanslutning och försök igen.",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Fel",
+          description: "Kunde inte skicka meddelandet. Försök igen senare.",
+          variant: "destructive"
+        });
+      }
     } finally {
       setSendingMessage(false);
     }
