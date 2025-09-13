@@ -23,6 +23,7 @@ interface Vehicle {
   model?: string;
   year?: number;
   last_service?: string;
+  service_entries?: Array<{ id: string; date: string }>;
 }
 const Garage = () => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -45,7 +46,10 @@ const Garage = () => {
       if (isOnline) {
         const { data, error } = await supabase
           .from('vehicles')
-          .select('*')
+          .select(`
+            *,
+            service_entries(id, date)
+          `)
           .order('created_at', { ascending: false });
         
         if (error) throw error;
@@ -445,10 +449,10 @@ const Garage = () => {
                           År: {vehicle.year}
                         </p>
                       )}
-                      {vehicle.last_service ? (
+                      {vehicle.service_entries && vehicle.service_entries.length > 0 ? (
                         <div className="flex items-center text-sm text-muted-foreground">
                           <Calendar className="h-4 w-4 mr-1" />
-                          Senaste service: {vehicle.last_service}
+                          {vehicle.service_entries.length} service{vehicle.service_entries.length > 1 ? 'ar' : ''} registrerad{vehicle.service_entries.length > 1 ? 'e' : ''}
                         </div>
                       ) : (
                         <p className="text-sm text-amber-400">Ingen service registrerad</p>
