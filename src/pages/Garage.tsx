@@ -158,7 +158,7 @@ const Garage = () => {
 
       // Trigger N8N workflow with registration number
       try {
-        const { error: webhookError } = await supabase.functions.invoke('trigger-n8n-workflow', {
+        const { data: webhookResult, error: webhookError } = await supabase.functions.invoke('trigger-n8n-workflow', {
           body: {
             registrationNumber: registrationNumber.toUpperCase(),
             vehicleData: {
@@ -170,10 +170,35 @@ const Garage = () => {
         });
 
         if (webhookError) {
-          console.error('N8N webhook error:', webhookError);
+          console.error('N8N webhook invoke error:', webhookError);
+          toast({
+            title: "Varning",
+            description: "Fordon tillagt men webhook misslyckades. Se konsol för detaljer.",
+            variant: "destructive"
+          });
+        } else if (webhookResult?.success === false) {
+          console.error('N8N webhook function error:', webhookResult);
+          toast({
+            title: "Webhook fel", 
+            description: `N8N: ${webhookResult.error || 'Okänt fel'}`,
+            variant: "destructive"
+          });
+        } else if (webhookResult?.success === true) {
+          console.log('N8N webhook success:', webhookResult);
+          if (webhookResult.dryRun) {
+            toast({
+              title: "Dry Run OK",
+              description: `Webhook konfigurerad för ${webhookResult.diagnostics?.webhookHostname}`,
+            });
+          }
         }
       } catch (webhookError) {
         console.error('Failed to trigger N8N workflow:', webhookError);
+        toast({
+          title: "Webhook fel",
+          description: "Kunde inte anropa N8N workflow. Se konsol för detaljer.", 
+          variant: "destructive"
+        });
         // Don't throw - vehicle was created successfully, webhook failure is non-critical
       }
 
