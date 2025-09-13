@@ -913,7 +913,7 @@ const VehicleDetail = () => {
         <div className="flex flex-col lg:grid lg:grid-cols-3 space-y-4 lg:space-y-0 lg:gap-8">
           
           {/* Mobile: Single column layout, Desktop: Side column */}
-          <div className="w-full lg:col-span-1 space-y-4 lg:space-y-6 order-2 lg:order-1">
+          <div className="w-full lg:col-span-1 space-y-4 lg:space-y-6 order-2 lg:order-1 mb-6 lg:mb-0">
             
             {/* Ownership Document Card */}
             <Card className="bg-gradient-card border-border shadow-card">
