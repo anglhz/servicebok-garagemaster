@@ -283,7 +283,7 @@ const VehicleDetail = () => {
         setVehicleSpecData(transformed);
         toast({
           title: "Fordonsdata laddad",
-          description: "Serviceinformation från n8n har laddats"
+          description: "Serviceinformation har laddats"
         });
       }
     } catch (error) {
