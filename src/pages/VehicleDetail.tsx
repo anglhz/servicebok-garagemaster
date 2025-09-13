@@ -986,7 +986,7 @@ const VehicleDetail = () => {
               </CardContent>
             </Card>
 
-            <Card className="bg-gradient-card border-border shadow-card">
+            <Card className="bg-gradient-card border-border shadow-card mt-6">
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   <div className="flex items-center">
