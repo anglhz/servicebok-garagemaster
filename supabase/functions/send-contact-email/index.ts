@@ -216,7 +216,7 @@ const handler = async (req: Request): Promise<Response> => {
 
       // Send notification to ntfy (with error handling for quota limits)
       try {
-        const ntfyResponse = await fetch('https://ntfy.sh/Fertekz-com', {
+        const ntfyResponse = await fetch('https://ntfy.sh/servicebok-fertekz-com', {
           method: 'POST',
           headers: {
             'Content-Type': 'text/plain',
