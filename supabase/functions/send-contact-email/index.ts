@@ -1,4 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { Resend } from "npm:resend@2.0.0";
+
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,17 +28,39 @@ const handler = async (req: Request): Promise<Response> => {
     // For now, we'll just log and send to ntfy
     console.log('Contact form submission:', { name, email, subject, message });
 
-    // Send notification to ntfy
+    // Send email to tommy@fertekz.com using Resend
     try {
-      const ntfyResponse = await fetch('https://ntfy.sh/Fertekz-com', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-          'Title': `Nytt meddelande från ${name}`,
-          'Priority': 'default',
-          'Tags': 'email,contact'
-        },
-        body: `
+      const emailResponse = await resend.emails.send({
+        from: "Servicebok <onboarding@resend.dev>",
+        to: ["tommy@fertekz.com"],
+        subject: subject ? `Kontakt från ${name} - ${subject}` : `Kontakt från ${name}`,
+        html: `
+          <h2>Nytt meddelande från kontaktformuläret</h2>
+          <p><strong>Från:</strong> ${name}</p>
+          <p><strong>E-post:</strong> ${email}</p>
+          ${subject ? `<p><strong>Ämne:</strong> ${subject}</p>` : ''}
+          
+          <h3>Meddelande:</h3>
+          <p>${message.replace(/\n/g, '<br>')}</p>
+          
+          <hr>
+          <p><em>Skickat från Servicebok app</em></p>
+        `,
+      });
+
+      console.log("Email sent successfully:", emailResponse);
+
+      // Send notification to ntfy (with error handling for quota limits)
+      try {
+        const ntfyResponse = await fetch('https://ntfy.sh/Fertekz-com', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain',
+            'Title': `Nytt meddelande från ${name}`,
+            'Priority': 'default',
+            'Tags': 'email,contact'
+          },
+          body: `
 Nytt meddelande från kontaktformuläret:
 
 Från: ${name} (${email})
@@ -46,23 +71,25 @@ ${message}
 
 ---
 Skickat från Servicebok app
-        `.trim()
-      });
+          `.trim()
+        });
 
-      if (!ntfyResponse.ok) {
-        console.error('Failed to send ntfy notification:', await ntfyResponse.text());
-      } else {
-        console.log('Ntfy notification sent successfully');
+        if (!ntfyResponse.ok) {
+          const errorText = await ntfyResponse.text();
+          console.error('Failed to send ntfy notification:', errorText);
+          // Don't fail the whole request if ntfy fails
+        } else {
+          console.log('Ntfy notification sent successfully');
+        }
+      } catch (error) {
+        console.error('Error sending ntfy notification:', error);
+        // Don't fail the whole request if ntfy fails
       }
-    } catch (error) {
-      console.error('Error sending ntfy notification:', error);
-    }
 
-    // Send email to tommy@fertekz.com
-    // Note: In a real implementation, you'd use a proper email service like Resend
-    console.log(`Email would be sent to: tommy@fertekz.com`);
-    console.log(`Subject: Kontakt från ${name} - ${subject}`);
-    console.log(`Message: ${message}`);
+    } catch (emailError) {
+      console.error('Error sending email:', emailError);
+      throw new Error('Failed to send email');
+    }
 
     return new Response(
       JSON.stringify({ 
