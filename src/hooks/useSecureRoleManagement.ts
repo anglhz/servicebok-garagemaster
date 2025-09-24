@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useUserRole, UserRole } from '@/hooks/useUserRole';
-import { securityMonitor, logSecureError } from '@/lib/security';
+import { securityMonitor, logSecureError, authRateLimiter } from '@/lib/security';
 
 export interface RoleManagementResult {
   success: boolean;
@@ -29,6 +29,25 @@ export const useSecureRoleManagement = () => {
       securityMonitor.logEvent({
         type: 'suspicious_activity',
         identifier: 'unauthorized_role_assignment_attempt',
+        details: { targetUserId, role }
+      });
+      
+      return { success: false, error };
+    }
+
+    // Check rate limiting
+    const rateLimitKey = `role_assignment_${targetUserId}`;
+    if (authRateLimiter.isRateLimited(rateLimitKey)) {
+      const error = 'Too many role assignment attempts. Please wait before trying again.';
+      toast({
+        title: "Rate limit exceeded",
+        description: error,
+        variant: "destructive"
+      });
+      
+      securityMonitor.logEvent({
+        type: 'rate_limit_exceeded',
+        identifier: rateLimitKey,
         details: { targetUserId, role }
       });
       
@@ -99,6 +118,25 @@ export const useSecureRoleManagement = () => {
       securityMonitor.logEvent({
         type: 'suspicious_activity',
         identifier: 'unauthorized_role_revocation_attempt',
+        details: { targetUserId, role }
+      });
+      
+      return { success: false, error };
+    }
+
+    // Check rate limiting
+    const rateLimitKey = `role_revocation_${targetUserId}`;
+    if (authRateLimiter.isRateLimited(rateLimitKey)) {
+      const error = 'Too many role revocation attempts. Please wait before trying again.';
+      toast({
+        title: "Rate limit exceeded",
+        description: error,
+        variant: "destructive"
+      });
+      
+      securityMonitor.logEvent({
+        type: 'rate_limit_exceeded',
+        identifier: rateLimitKey,
         details: { targetUserId, role }
       });
       

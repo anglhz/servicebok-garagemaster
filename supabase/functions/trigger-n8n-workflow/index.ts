@@ -7,7 +7,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-serve(async (req) => {
+const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -145,17 +145,18 @@ serve(async (req) => {
 
       } catch (fetchError) {
         lastError = fetchError;
-        console.error(`N8N webhook attempt ${attempt} failed:`, fetchError.message);
+        const errorMessage = fetchError instanceof Error ? fetchError.message : 'Unknown fetch error';
+        console.error(`N8N webhook attempt ${attempt} failed:`, errorMessage);
         
         // If this is the last attempt, return the error
         if (attempt === 2) {
           return new Response(
             JSON.stringify({ 
-              error: `N8N webhook network error: ${fetchError.message}`,
+              error: `N8N webhook network error: ${errorMessage}`,
               success: false,
               diagnostics: {
                 networkError: true,
-                errorMessage: fetchError.message,
+                errorMessage,
                 webhookHostname: hostname,
                 maxAttemptsReached: true
               }
@@ -172,15 +173,32 @@ serve(async (req) => {
       }
     }
 
+    // This should never be reached due to the logic above, but added for TypeScript
+    return new Response(
+      JSON.stringify({ 
+        error: 'Unexpected error: max attempts reached without proper error handling',
+        success: false,
+        diagnostics: {
+          unexpectedError: true,
+          maxAttemptsReached: true
+        }
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
+
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     console.error('Error triggering N8N workflow:', error);
     return new Response(
       JSON.stringify({ 
-        error: error.message,
+        error: errorMessage,
         success: false,
         diagnostics: {
           generalError: true,
-          errorMessage: error.message
+          errorMessage
         }
       }),
       {
@@ -189,4 +207,6 @@ serve(async (req) => {
       }
     );
   }
-});
+};
+
+serve(handler);

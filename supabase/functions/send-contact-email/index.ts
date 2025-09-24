@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "npm:resend@2.0.0";
+import { Resend } from "https://esm.sh/resend@4.0.1";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -203,7 +203,7 @@ const handler = async (req: Request): Promise<Response> => {
         from,
         to,
         subject: subject ? `Kontakt från ${escapeHtml(name)} - ${escapeHtml(subject)}` : `Kontakt från ${escapeHtml(name)}`,
-        reply_to: email,
+        replyTo: [email],
         html: `
           <h2>Nytt meddelande från kontaktformuläret</h2>
           <p><strong>Från:</strong> ${escapeHtml(name)}</p>
