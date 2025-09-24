@@ -65,6 +65,42 @@ const ChartContainer = React.forwardRef<
 })
 ChartContainer.displayName = "Chart"
 
+// CSS sanitization function to prevent injection attacks
+const sanitizeCSS = (css: string): string => {
+  // Remove potentially dangerous CSS patterns
+  return css
+    .replace(/javascript:/gi, '')
+    .replace(/expression\s*\(/gi, '')
+    .replace(/url\s*\(\s*['"]*javascript:/gi, '')
+    .replace(/url\s*\(\s*['"]*data:/gi, '')
+    .replace(/import\s+/gi, '')
+    .replace(/@import/gi, '')
+    .replace(/binding\s*:/gi, '')
+    .replace(/behavior\s*:/gi, '')
+    .replace(/mozbinding/gi, '')
+    .replace(/-moz-binding/gi, '')
+    .replace(/vbscript:/gi, '')
+    .replace(/onload\s*=/gi, '')
+    .replace(/onerror\s*=/gi, '')
+    .replace(/<script/gi, '&lt;script')
+    .replace(/<\/script>/gi, '&lt;/script&gt;');
+};
+
+// Validate color values to prevent CSS injection
+const isValidColor = (color: string): boolean => {
+  if (!color || typeof color !== 'string') return false;
+  
+  // Allow only safe color formats: hex, rgb, rgba, hsl, hsla, and named colors
+  const colorPattern = /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*([01](\.\d+)?|\.\d+)\s*\)|hsl\(\s*\d{1,3}\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%\s*\)|hsla\(\s*\d{1,3}\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%\s*,\s*([01](\.\d+)?|\.\d+)\s*\)|transparent|currentColor|inherit|initial|unset)$/i;
+  
+  return colorPattern.test(color.trim());
+};
+
+// Sanitize CSS key to prevent injection
+const sanitizeKey = (key: string): string => {
+  return key.replace(/[^a-zA-Z0-9_-]/g, '');
+};
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(
     ([_, config]) => config.theme || config.color
@@ -74,28 +110,45 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
     return null
   }
 
+  // Sanitize the chart ID to prevent CSS injection
+  const sanitizedId = id.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  const cssContent = Object.entries(THEMES)
+    .map(([theme, prefix]) => {
+      const sanitizedPrefix = prefix.replace(/[^a-zA-Z0-9._-\s]/g, '');
+      
+      const colorRules = colorConfig
+        .map(([key, itemConfig]) => {
+          const sanitizedKey = sanitizeKey(key);
+          const color =
+            itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
+            itemConfig.color;
+          
+          // Validate and sanitize color value
+          if (!color || !isValidColor(color)) {
+            return null;
+          }
+          
+          const sanitizedColor = sanitizeCSS(color);
+          return `  --color-${sanitizedKey}: ${sanitizedColor};`;
+        })
+        .filter(Boolean)
+        .join('\n');
+
+      return `${sanitizedPrefix} [data-chart="${sanitizedId}"] {\n${colorRules}\n}`;
+    })
+    .join('\n');
+
+  // Use sanitized CSS content
+  const finalCSS = sanitizeCSS(cssContent);
+
   return (
     <style
       dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
-      itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
-  })
-  .join("\n")}
-}
-`
-          )
-          .join("\n"),
+        __html: finalCSS,
       }}
     />
-  )
+  );
 }
 
 const ChartTooltip = RechartsPrimitive.Tooltip

@@ -51,9 +51,98 @@ export class RateLimiter {
   }
 }
 
-// Create rate limiters for different actions
+// Create rate limiters for different actions (client-side fallback only)
+// NOTE: These are fallback only - server-side rate limiting should be primary
 export const authRateLimiter = new RateLimiter(5, 15 * 60 * 1000); // 5 attempts per 15 minutes
 export const generalRateLimiter = new RateLimiter(10, 60 * 1000); // 10 attempts per minute
+
+// Session security enhancements
+export const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+export const MAX_CONCURRENT_SESSIONS = 3;
+
+// Enhanced security monitoring
+export const detectSuspiciousActivity = (events: SecurityEvent[]): boolean => {
+  const recentWindow = 5 * 60 * 1000; // 5 minutes
+  const now = Date.now();
+  
+  // Check for rapid failed login attempts
+  const recentFailures = events.filter(
+    event => 
+      event.type === 'auth_failure' && 
+      (now - event.timestamp) < recentWindow
+  );
+  
+  if (recentFailures.length >= 5) {
+    return true;
+  }
+  
+  // Check for multiple rate limit violations
+  const rateLimitViolations = events.filter(
+    event => 
+      event.type === 'rate_limit_exceeded' && 
+      (now - event.timestamp) < recentWindow
+  );
+  
+  if (rateLimitViolations.length >= 3) {
+    return true;
+  }
+  
+  return false;
+};
+
+// Enhanced password validation
+export const validatePasswordStrength = (password: string): { 
+  isValid: boolean; 
+  score: number; 
+  feedback: string[] 
+} => {
+  const feedback: string[] = [];
+  let score = 0;
+  
+  if (password.length < 8) {
+    feedback.push('Lösenordet måste vara minst 8 tecken långt');
+  } else {
+    score += 1;
+  }
+  
+  if (!/[A-Z]/.test(password)) {
+    feedback.push('Lösenordet måste innehålla minst en stor bokstav');
+  } else {
+    score += 1;
+  }
+  
+  if (!/[a-z]/.test(password)) {
+    feedback.push('Lösenordet måste innehålla minst en liten bokstav');
+  } else {
+    score += 1;
+  }
+  
+  if (!/\d/.test(password)) {
+    feedback.push('Lösenordet måste innehålla minst en siffra');
+  } else {
+    score += 1;
+  }
+  
+  if (!/[@$!%*?&]/.test(password)) {
+    feedback.push('Lösenordet måste innehålla minst ett specialtecken (@$!%*?&)');
+  } else {
+    score += 1;
+  }
+  
+  // Check for common patterns
+  if (password.toLowerCase().includes('password') || 
+      password.toLowerCase().includes('123456') ||
+      password.toLowerCase().includes('qwerty')) {
+    feedback.push('Undvik vanliga lösenordsmönster');
+    score = Math.max(0, score - 2);
+  }
+  
+  return {
+    isValid: score >= 5 && feedback.length === 0,
+    score: Math.min(5, score),
+    feedback
+  };
+};
 
 // Security monitoring and logging
 export interface SecurityEvent {

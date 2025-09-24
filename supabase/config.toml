@@ -2,3 +2,9 @@ project_id = "befukejwmhzglkjswnts"
 
 [functions.trigger-n8n-workflow]
 verify_jwt = true
+
+[functions.secure-rate-limiter]
+verify_jwt = true
+
+[functions.send-contact-email]
+verify_jwt = false
