@@ -10,6 +10,15 @@
     <link rel="preload" href="/src/index.css" as="style" onload="this.onload=null;this.rel='stylesheet'" />
     <noscript><link rel="stylesheet" href="/src/index.css" /></noscript>
     
+    <!-- Critical font and text rendering optimization -->
+    <style>
+      /* Critical inline CSS for LCP optimization */
+      body { font-display: swap; text-rendering: optimizeSpeed; }
+      .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .text-muted-foreground { color: hsl(215 20.2% 65.1%); }
+      .text-center { text-align: center; }
+    </style>
+    
     <!-- PWA Configuration -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="mobile-web-app-capable" content="yes" />
