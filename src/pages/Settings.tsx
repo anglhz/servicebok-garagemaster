@@ -19,6 +19,7 @@ interface Profile {
   id: string;
   first_name?: string;
   last_name?: string;
+  email?: string;
 }
 
 const Settings = () => {
@@ -103,6 +104,7 @@ const Settings = () => {
           .from('profiles')
           .insert({
             id: user.id,
+            email: user.email,
             first_name: '',
             last_name: ''
           });
@@ -113,6 +115,7 @@ const Settings = () => {
 
         setProfile({
           id: user.id,
+          email: user.email || '',
           first_name: '',
           last_name: ''
         });
@@ -126,14 +129,14 @@ const Settings = () => {
         setProfileForm({
           first_name: data.first_name || '',
           last_name: data.last_name || '',
-          email: user.email || ''
+          email: data.email || ''
         });
       }
 
       setContactForm(prev => ({
         ...prev,
         name: `${data?.first_name || ''} ${data?.last_name || ''}`.trim(),
-        email: user.email || ''
+        email: data?.email || user.email || ''
       }));
     } catch (error) {
       console.error('Error in fetchProfile:', error);

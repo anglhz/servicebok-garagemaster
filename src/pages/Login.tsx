@@ -4,8 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Lock, Eye, EyeOff, Shield } from "lucide-react";
-import servicebokLogo from "@/assets/servicebok-logo.png";
+import { Car, Mail, Lock, Eye, EyeOff, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSecureAuth } from "@/hooks/useSecureAuth";
 import { authSchema, sanitizeInput } from "@/lib/validation";
@@ -135,11 +134,13 @@ const Login = () => {
       <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
-          <img 
-            src={servicebokLogo} 
-            alt="Serviceboken" 
-            className="mx-auto h-32 w-auto mb-4"
-          />
+          <div className="mx-auto h-16 w-16 flex items-center justify-center bg-gradient-primary rounded-2xl mb-6 shadow-glow">
+            <Car className="h-8 w-8 text-white" />
+          </div>
+          <h1 className="text-3xl font-bold text-foreground">Servicebok</h1>
+          <p className="text-muted-foreground mt-2">
+            Spåra din fordons servicehistorik
+          </p>
         </div>
 
         <Card className="bg-gradient-card border-border shadow-card">
