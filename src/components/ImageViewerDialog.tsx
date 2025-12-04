@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, Download, X } from "lucide-react";
+import { Loader2, Download, X, ExternalLink } from "lucide-react";
 
 interface ImageViewerDialogProps {
   isOpen: boolean;
@@ -10,6 +10,12 @@ interface ImageViewerDialogProps {
   title: string;
   fileName?: string;
 }
+
+const isPdfUrl = (url: string | null): boolean => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  return lowerUrl.includes('.pdf') || lowerUrl.includes('application/pdf');
+};
 
 export const ImageViewerDialog = ({ 
   isOpen, 
@@ -20,6 +26,14 @@ export const ImageViewerDialog = ({
 }: ImageViewerDialogProps) => {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
+  const isPdf = isPdfUrl(imageUrl);
+
+  useEffect(() => {
+    if (isOpen) {
+      setImageLoading(true);
+      setImageError(false);
+    }
+  }, [isOpen, imageUrl]);
 
   const handleDownload = async () => {
     if (!imageUrl) return;
@@ -31,13 +45,14 @@ export const ImageViewerDialog = ({
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-      a.download = fileName || 'image';
+      const extension = isPdf ? '.pdf' : '';
+      a.download = fileName ? `${fileName}${extension}` : (isPdf ? 'document.pdf' : 'image');
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (error) {
-      console.error('Error downloading image:', error);
+      console.error('Error downloading file:', error);
     }
   };
 
@@ -51,6 +66,16 @@ export const ImageViewerDialog = ({
     setImageError(true);
   };
 
+  const handlePdfLoad = () => {
+    setImageLoading(false);
+  };
+
+  const handleOpenInNewTab = () => {
+    if (imageUrl) {
+      window.open(imageUrl, '_blank');
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden p-0 [&>button]:hidden">
@@ -59,15 +84,26 @@ export const ImageViewerDialog = ({
             <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
             <div className="flex items-center gap-2">
               {imageUrl && !imageError && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDownload}
-                  className="flex items-center gap-2"
-                >
-                  <Download className="h-4 w-4" />
-                  Ladda ner
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOpenInNewTab}
+                    className="flex items-center gap-2"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Öppna
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDownload}
+                    className="flex items-center gap-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    Ladda ner
+                  </Button>
+                </>
               )}
               <Button
                 variant="ghost"
@@ -78,6 +114,9 @@ export const ImageViewerDialog = ({
               </Button>
             </div>
           </div>
+          <DialogDescription className="sr-only">
+            {isPdf ? 'PDF-dokumentvisare' : 'Bildvisare'}
+          </DialogDescription>
         </DialogHeader>
         
         <div className="relative flex items-center justify-center min-h-[400px] bg-muted/20 m-6 mt-0 rounded-lg overflow-hidden">
@@ -87,26 +126,41 @@ export const ImageViewerDialog = ({
             </div>
           )}
           
-          {imageError && (
-            <div className="absolute inset-0 flex items-center justify-center text-center">
-              <div>
-                <p className="text-muted-foreground mb-2">Kunde inte ladda bilden</p>
-                <Button variant="outline" size="sm" onClick={() => window.open(imageUrl || '', '_blank')}>
-                  Öppna i ny flik
-                </Button>
-              </div>
-            </div>
-          )}
-          
-          {imageUrl && (
-            <img
-              src={imageUrl}
-              alt={title}
-              className="max-w-full max-h-[60vh] object-contain"
-              onLoad={handleImageLoad}
-              onError={handleImageError}
-              style={{ display: imageError ? 'none' : 'block' }}
-            />
+          {isPdf ? (
+            <>
+              {imageUrl && (
+                <iframe
+                  src={`${imageUrl}#toolbar=1&navpanes=0`}
+                  className="w-full h-[60vh] border-0"
+                  title={title}
+                  onLoad={handlePdfLoad}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              {imageError && (
+                <div className="absolute inset-0 flex items-center justify-center text-center">
+                  <div>
+                    <p className="text-muted-foreground mb-2">Kunde inte ladda bilden</p>
+                    <Button variant="outline" size="sm" onClick={handleOpenInNewTab}>
+                      Öppna i ny flik
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {imageUrl && (
+                <img
+                  src={imageUrl}
+                  alt={title}
+                  className="max-w-full max-h-[60vh] object-contain"
+                  onLoad={handleImageLoad}
+                  onError={handleImageError}
+                  style={{ display: imageError ? 'none' : 'block' }}
+                />
+              )}
+            </>
           )}
         </div>
       </DialogContent>

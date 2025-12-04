@@ -20,7 +20,7 @@ export type Database = {
           created_at: string
           details: Json | null
           id: string
-          ip_address: unknown | null
+          ip_address: unknown
           resource_id: string | null
           resource_type: string | null
           success: boolean
@@ -32,7 +32,7 @@ export type Database = {
           created_at?: string
           details?: Json | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           resource_id?: string | null
           resource_type?: string | null
           success?: boolean
@@ -44,7 +44,7 @@ export type Database = {
           created_at?: string
           details?: Json | null
           id?: string
-          ip_address?: unknown | null
+          ip_address?: unknown
           resource_id?: string | null
           resource_type?: string | null
           success?: boolean
@@ -301,7 +301,7 @@ export type Database = {
     }
     Functions: {
       get_current_user_role: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: Database["public"]["Enums"]["app_role"]
       }
       get_failed_login_attempts: {
@@ -327,10 +327,7 @@ export type Database = {
         }
         Returns: string
       }
-      make_first_user_admin: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      make_first_user_admin: { Args: never; Returns: undefined }
       secure_assign_role: {
         Args: {
           p_admin_user_id?: string
