@@ -802,9 +802,9 @@ const VehicleDetail = () => {
       console.error('Error in handleDeleteEngineOil:', error);
     }
   };
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (vehicle && entries.length > 0) {
-      exportToPDF(vehicle, entries);
+      await exportToPDF(vehicle, entries);
       toast({
         title: "PDF Exporterad",
         description: "Servicehistoriken har exporterats till PDF"
