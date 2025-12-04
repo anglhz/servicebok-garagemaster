@@ -14,12 +14,13 @@ import { useNativeApp } from "@/hooks/useNativeApp";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { AnimatedPage } from "@/components/AnimatedPage";
 import SEO from "@/components/SEO";
+import { profileSchema, passwordChangeSchema, sanitizeInput, formatValidationErrors } from "@/lib/validation";
+import { generalRateLimiter } from "@/lib/security";
 
 interface Profile {
   id: string;
   first_name?: string;
   last_name?: string;
-  email?: string;
 }
 
 const Settings = () => {
@@ -104,7 +105,6 @@ const Settings = () => {
           .from('profiles')
           .insert({
             id: user.id,
-            email: user.email,
             first_name: '',
             last_name: ''
           });
@@ -115,7 +115,6 @@ const Settings = () => {
 
         setProfile({
           id: user.id,
-          email: user.email || '',
           first_name: '',
           last_name: ''
         });
@@ -129,14 +128,14 @@ const Settings = () => {
         setProfileForm({
           first_name: data.first_name || '',
           last_name: data.last_name || '',
-          email: data.email || ''
+          email: user.email || ''
         });
       }
 
       setContactForm(prev => ({
         ...prev,
         name: `${data?.first_name || ''} ${data?.last_name || ''}`.trim(),
-        email: data?.email || user.email || ''
+        email: user.email || ''
       }));
     } catch (error) {
       console.error('Error in fetchProfile:', error);
@@ -148,19 +147,44 @@ const Settings = () => {
   const handleUpdateProfile = async () => {
     if (!profile) return;
 
+    // Rate limiting check
+    if (generalRateLimiter.isRateLimited(`profile_update_${profile.id}`)) {
+      toast({
+        title: "För många försök",
+        description: "Vänta en stund innan du försöker igen",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Sanitize and validate inputs
+    const sanitizedData = {
+      first_name: sanitizeInput(profileForm.first_name),
+      last_name: sanitizeInput(profileForm.last_name),
+      email: profileForm.email.trim().toLowerCase()
+    };
+
+    const validationResult = profileSchema.safeParse(sanitizedData);
+    if (!validationResult.success) {
+      toast({
+        title: "Valideringsfel",
+        description: formatValidationErrors(validationResult.error),
+        variant: "destructive"
+      });
+      return;
+    }
+
     setUpdatingProfile(true);
     try {
       const { error } = await supabase
         .from('profiles')
         .update({
-          first_name: profileForm.first_name.trim() || null,
-          last_name: profileForm.last_name.trim() || null,
-          email: profileForm.email.trim()
+          first_name: validationResult.data.first_name || null,
+          last_name: validationResult.data.last_name || null
         })
         .eq('id', profile.id);
 
       if (error) {
-        console.error('Error updating profile:', error);
         toast({
           title: "Fel",
           description: "Kunde inte uppdatera profil",
@@ -176,26 +200,38 @@ const Settings = () => {
 
       fetchProfile();
     } catch (error) {
-      console.error('Error in handleUpdateProfile:', error);
+      toast({
+        title: "Fel",
+        description: "Ett oväntat fel uppstod",
+        variant: "destructive"
+      });
     } finally {
       setUpdatingProfile(false);
     }
   };
 
   const handleChangePassword = async () => {
-    if (passwordForm.new_password !== passwordForm.confirm_password) {
+    // Rate limiting check
+    if (generalRateLimiter.isRateLimited(`password_change_${profile?.id}`)) {
       toast({
-        title: "Fel",
-        description: "Lösenorden matchar inte",
+        title: "För många försök",
+        description: "Vänta en stund innan du försöker igen",
         variant: "destructive"
       });
       return;
     }
 
-    if (passwordForm.new_password.length < 6) {
+    // Validate password using strong password schema
+    const validationResult = passwordChangeSchema.safeParse({
+      currentPassword: passwordForm.current_password,
+      newPassword: passwordForm.new_password,
+      confirmPassword: passwordForm.confirm_password
+    });
+
+    if (!validationResult.success) {
       toast({
-        title: "Fel",
-        description: "Lösenordet måste vara minst 6 tecken",
+        title: "Valideringsfel",
+        description: formatValidationErrors(validationResult.error),
         variant: "destructive"
       });
       return;
@@ -204,11 +240,10 @@ const Settings = () => {
     setChangingPassword(true);
     try {
       const { error } = await supabase.auth.updateUser({
-        password: passwordForm.new_password
+        password: validationResult.data.newPassword
       });
 
       if (error) {
-        console.error('Error changing password:', error);
         toast({
           title: "Fel",
           description: "Kunde inte ändra lösenord",
@@ -228,7 +263,11 @@ const Settings = () => {
         confirm_password: ""
       });
     } catch (error) {
-      console.error('Error in handleChangePassword:', error);
+      toast({
+        title: "Fel",
+        description: "Ett oväntat fel uppstod",
+        variant: "destructive"
+      });
     } finally {
       setChangingPassword(false);
     }
