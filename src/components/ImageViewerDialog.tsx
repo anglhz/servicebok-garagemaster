@@ -9,12 +9,29 @@ interface ImageViewerDialogProps {
   imageUrl: string | null;
   title: string;
   fileName?: string;
+  originalPath?: string;
 }
 
-const isPdfUrl = (url: string | null): boolean => {
-  if (!url) return false;
-  const lowerUrl = url.toLowerCase();
-  return lowerUrl.includes('.pdf') || lowerUrl.includes('application/pdf');
+const isPdfFile = (url: string | null, fileName?: string, originalPath?: string): boolean => {
+  // Check original path first (most reliable)
+  if (originalPath) {
+    const lowerPath = originalPath.toLowerCase();
+    if (lowerPath.endsWith('.pdf')) return true;
+  }
+  
+  // Check fileName
+  if (fileName) {
+    const lowerFileName = fileName.toLowerCase();
+    if (lowerFileName.endsWith('.pdf') || lowerFileName.includes('.pdf')) return true;
+  }
+  
+  // Check URL as fallback
+  if (url) {
+    const lowerUrl = url.toLowerCase();
+    if (lowerUrl.includes('.pdf') || lowerUrl.includes('application/pdf')) return true;
+  }
+  
+  return false;
 };
 
 export const ImageViewerDialog = ({ 
@@ -22,11 +39,12 @@ export const ImageViewerDialog = ({
   onClose, 
   imageUrl, 
   title, 
-  fileName 
+  fileName,
+  originalPath
 }: ImageViewerDialogProps) => {
   const [imageLoading, setImageLoading] = useState(true);
   const [imageError, setImageError] = useState(false);
-  const isPdf = isPdfUrl(imageUrl);
+  const isPdf = isPdfFile(imageUrl, fileName, originalPath);
 
   useEffect(() => {
     if (isOpen) {
@@ -46,7 +64,7 @@ export const ImageViewerDialog = ({
       a.style.display = 'none';
       a.href = url;
       const extension = isPdf ? '.pdf' : '';
-      a.download = fileName ? `${fileName}${extension}` : (isPdf ? 'document.pdf' : 'image');
+      a.download = fileName ? (fileName.includes('.') ? fileName : `${fileName}${extension}`) : (isPdf ? 'document.pdf' : 'image');
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
