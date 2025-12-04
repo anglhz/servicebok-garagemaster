@@ -194,6 +194,7 @@ const VehicleDetail = () => {
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null);
   const [currentImageTitle, setCurrentImageTitle] = useState("");
   const [currentImageFileName, setCurrentImageFileName] = useState("");
+  const [currentOriginalPath, setCurrentOriginalPath] = useState("");
   const fetchServiceEntries = useCallback(async () => {
     if (!id) return;
     setLoadingServices(true);
@@ -554,6 +555,7 @@ const VehicleDetail = () => {
       setCurrentImageUrl(imageUrl);
       setCurrentImageTitle(title);
       setCurrentImageFileName(fileName || imagePath.split('/').pop() || 'image');
+      setCurrentOriginalPath(imagePath);
       setIsImageViewerOpen(true);
     }
   };
@@ -1435,7 +1437,7 @@ const VehicleDetail = () => {
       </main>
       
       {/* Image Viewer Dialog */}
-      <ImageViewerDialog isOpen={isImageViewerOpen} onClose={() => setIsImageViewerOpen(false)} imageUrl={currentImageUrl} title={currentImageTitle} fileName={currentImageFileName} />
+      <ImageViewerDialog isOpen={isImageViewerOpen} onClose={() => setIsImageViewerOpen(false)} imageUrl={currentImageUrl} title={currentImageTitle} fileName={currentImageFileName} originalPath={currentOriginalPath} />
     </div>;
 };
 export default VehicleDetail;
