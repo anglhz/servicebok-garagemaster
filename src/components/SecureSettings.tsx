@@ -20,7 +20,6 @@ interface Profile {
   id: string;
   first_name?: string;
   last_name?: string;
-  email: string;
 }
 
 const Settings = () => {
@@ -80,12 +79,11 @@ const Settings = () => {
         setProfile(data);
         setFirstName(data.first_name || "");
         setLastName(data.last_name || "");
-        setEmail(data.email || user.email || "");
+        setEmail(user.email || "");
       } else {
         // Create profile if it doesn't exist
         const newProfile = {
           id: user.id,
-          email: user.email || "",
           first_name: "",
           last_name: "",
         };
