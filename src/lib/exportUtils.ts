@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import servicebokLogo from '@/assets/servicebok-logo.png';
 
 interface ServiceEntry {
   id: string;
@@ -25,41 +26,71 @@ interface Vehicle {
   current_mileage?: number;
 }
 
-export const exportToPDF = (vehicle: Vehicle, serviceEntries: ServiceEntry[]) => {
+// Helper to load image as base64
+const loadImageAsBase64 = (src: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } else {
+        reject(new Error('Could not get canvas context'));
+      }
+    };
+    img.onerror = reject;
+    img.src = src;
+  });
+};
+
+export const exportToPDF = async (vehicle: Vehicle, serviceEntries: ServiceEntry[]) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.width;
   
   // Header background
   doc.setFillColor(30, 41, 59); // slate-800
-  doc.rect(0, 0, pageWidth, 45, 'F');
+  doc.rect(0, 0, pageWidth, 50, 'F');
   
-  // Title
+  // Try to add logo
+  try {
+    const logoBase64 = await loadImageAsBase64(servicebokLogo);
+    doc.addImage(logoBase64, 'PNG', 15, 8, 35, 35);
+  } catch (e) {
+    console.log('Could not load logo:', e);
+  }
+  
+  // Title (positioned after logo)
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(24);
   doc.setFont('helvetica', 'bold');
-  doc.text('Servicehistorik', 20, 25);
+  doc.text('Servicehistorik', 58, 28);
   
   // Subtitle
-  doc.setFontSize(12);
+  doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Exporterad ${new Date().toLocaleDateString('sv-SE')}`, 20, 35);
+  doc.text(`Exporterad ${new Date().toLocaleDateString('sv-SE')}`, 58, 38);
   
   // Vehicle info section
   doc.setTextColor(30, 41, 59);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.text('Fordonsinformation', 20, 60);
+  doc.text('Fordonsinformation', 20, 65);
   
   // Vehicle info box
   doc.setDrawColor(226, 232, 240); // slate-200
   doc.setFillColor(248, 250, 252); // slate-50
-  doc.roundedRect(20, 65, pageWidth - 40, 40, 3, 3, 'FD');
+  doc.roundedRect(20, 70, pageWidth - 40, 40, 3, 3, 'FD');
   
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105); // slate-600
   
-  let yPos = 78;
+  let yPos = 83;
   const col1X = 25;
   const col2X = pageWidth / 2 + 10;
   
@@ -95,13 +126,13 @@ export const exportToPDF = (vehicle: Vehicle, serviceEntries: ServiceEntry[]) =>
   doc.setTextColor(30, 41, 59);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.text('Service & Reparationer', 20, 125);
+  doc.text('Service & Reparationer', 20, 130);
   
   // Separate entries by type
   const services = serviceEntries.filter(e => e.type === 'service');
   const repairs = serviceEntries.filter(e => e.type === 'repair');
   
-  let currentY = 135;
+  let currentY = 140;
   
   // Services table
   if (services.length > 0) {
