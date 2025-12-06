@@ -54,43 +54,35 @@ export const exportToPDF = async (vehicle: Vehicle, serviceEntries: ServiceEntry
   
   // Header background
   doc.setFillColor(30, 41, 59); // slate-800
-  doc.rect(0, 0, pageWidth, 50, 'F');
+  doc.rect(0, 0, pageWidth, 45, 'F');
   
-  // Try to add logo
+  // Try to add centered logo
   try {
     const logoBase64 = await loadImageAsBase64(servicebokLogo);
-    doc.addImage(logoBase64, 'PNG', 15, 8, 35, 35);
+    const logoWidth = 50;
+    const logoHeight = 35;
+    const logoX = (pageWidth - logoWidth) / 2;
+    doc.addImage(logoBase64, 'PNG', logoX, 5, logoWidth, logoHeight);
   } catch (e) {
     console.log('Could not load logo:', e);
   }
-  
-  // Title (positioned after logo)
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(24);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Servicehistorik', 58, 28);
-  
-  // Subtitle
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`Exporterad ${new Date().toLocaleDateString('sv-SE')}`, 58, 38);
   
   // Vehicle info section
   doc.setTextColor(30, 41, 59);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.text('Fordonsinformation', 20, 65);
+  doc.text('Fordonsinformation', 20, 60);
   
   // Vehicle info box
   doc.setDrawColor(226, 232, 240); // slate-200
   doc.setFillColor(248, 250, 252); // slate-50
-  doc.roundedRect(20, 70, pageWidth - 40, 40, 3, 3, 'FD');
+  doc.roundedRect(20, 65, pageWidth - 40, 40, 3, 3, 'FD');
   
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105); // slate-600
   
-  let yPos = 83;
+  let yPos = 78;
   const col1X = 25;
   const col2X = pageWidth / 2 + 10;
   
@@ -126,13 +118,14 @@ export const exportToPDF = async (vehicle: Vehicle, serviceEntries: ServiceEntry
   doc.setTextColor(30, 41, 59);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.text('Service & Reparationer', 20, 130);
+  doc.text('Service & Reparationer', 20, 125);
   
   // Separate entries by type
   const services = serviceEntries.filter(e => e.type === 'service');
   const repairs = serviceEntries.filter(e => e.type === 'repair');
   
-  let currentY = 140;
+  let currentY = 135;
+  
   
   // Services table
   if (services.length > 0) {
@@ -222,12 +215,13 @@ export const exportToPDF = async (vehicle: Vehicle, serviceEntries: ServiceEntry
   
   // Footer on each page
   const pageCount = doc.getNumberOfPages();
+  const exportDate = new Date().toLocaleDateString('sv-SE');
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184); // slate-400
     doc.text(
-      `Sida ${i} av ${pageCount} | Genererad av Servicebok`,
+      `Sida ${i} av ${pageCount} | Exporterad ${exportDate} | Genererad av Servicebok`,
       pageWidth / 2,
       doc.internal.pageSize.height - 10,
       { align: 'center' }
