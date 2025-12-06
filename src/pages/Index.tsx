@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import SEO from "@/components/SEO";
+import servicebokLogo from "@/assets/servicebok-logo-new.png";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ const Index = () => {
       <SEO title="Servicebok – Fordonservice Spårare" description="Spåra servicehistorik och underhåll för dina fordon med Servicebok." />
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <h1 className="text-4xl font-bold mb-4">Laddar Servicebok...</h1>
+          <img src={servicebokLogo} alt="Servicebok" className="h-16 mx-auto mb-4" />
           <p className="text-xl text-muted-foreground">Omdirigerar dig till inloggning</p>
         </div>
       </div>
