@@ -19,6 +19,7 @@ import { FileUpload } from "@/components/FileUpload";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
 import { exportToPDF, exportToExcel } from "@/lib/exportUtils";
 import SEO from "@/components/SEO";
+import servicebokLogo from "@/assets/servicebok-logo-new.png";
 interface ServiceEntry {
   id: string;
   vehicle_id: string;
@@ -863,6 +864,11 @@ const VehicleDetail = () => {
               Tillbaka till garage
             </Button>
             <div className="hidden sm:block h-8 w-px bg-border" />
+            <img 
+              src={servicebokLogo} 
+              alt="Servicebok" 
+              className="h-8 w-auto hidden sm:block"
+            />
             <div className="flex-1 min-w-0">
               <h1 className="text-lg sm:text-xl font-bold text-foreground truncate">
                 {vehicle?.registration_number || 'Laddar...'}
