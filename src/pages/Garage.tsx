@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Car, Calendar, Settings, LogOut, Wifi, WifiOff } from "lucide-react";
+import servicebokLogo from "@/assets/servicebok-logo-new.png";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -313,11 +314,12 @@ const Garage = () => {
       <header className="border-b border-border bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-3">
-              <div className="h-8 w-8 bg-gradient-primary rounded-lg flex items-center justify-center">
-                <Car className="h-5 w-5 text-white" />
-              </div>
-              <h1 className="text-xl font-bold text-foreground">Servicebok</h1>
+            <div className="flex items-center">
+              <img 
+                src={servicebokLogo} 
+                alt="Servicebok" 
+                className="h-8"
+              />
             </div>
             <div className="flex items-center space-x-2">
               {/* Network status indicator */}
