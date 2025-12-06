@@ -314,6 +314,13 @@ const Garage = () => {
       <header className="border-b border-border bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+              <img 
+                src={servicebokLogo} 
+                alt="Servicebok" 
+                className="h-10 w-auto"
+              />
+            </div>
             <div className="flex items-center space-x-2">
               {/* Network status indicator */}
               <div className="flex items-center">
@@ -326,13 +333,6 @@ const Garage = () => {
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 <LogOut className="h-4 w-4" />
               </Button>
-            </div>
-            <div className="flex items-center">
-              <img 
-                src={servicebokLogo} 
-                alt="Servicebok" 
-                className="h-10 w-auto"
-              />
             </div>
           </div>
         </div>
