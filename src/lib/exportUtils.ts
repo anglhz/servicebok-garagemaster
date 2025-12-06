@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
-import servicebokLogo from '@/assets/servicebok-logo.png';
+import servicebokLogo from '@/assets/servicebok-logo-new.png';
 
 interface ServiceEntry {
   id: string;

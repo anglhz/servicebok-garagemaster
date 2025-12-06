@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
 import { ArrowLeft, User, Lock, Mail, Heart, ExternalLink, Info, Menu, Star, Share2, Coffee, Pizza, DollarSign } from "lucide-react";
+import servicebokLogo from "@/assets/servicebok-logo-new.png";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -477,6 +478,11 @@ const Settings = () => {
               <span className="sm:hidden">Tillbaka</span>
             </Button>
             <div className="h-8 w-px bg-border hidden sm:block" />
+            <img 
+              src={servicebokLogo} 
+              alt="Servicebok" 
+              className="h-8 w-auto"
+            />
             <div className="min-w-0 flex-1">
               <h1 className="text-lg sm:text-xl font-bold text-foreground truncate">Inställningar</h1>
               <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">
