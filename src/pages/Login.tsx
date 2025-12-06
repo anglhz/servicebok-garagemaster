@@ -137,7 +137,7 @@ const Login = () => {
           <img 
             src={servicebokLogo} 
             alt="Servicebok" 
-            className="mx-auto h-16 mb-6"
+            className="mx-auto h-20 w-auto mb-4"
           />
         </div>
 
