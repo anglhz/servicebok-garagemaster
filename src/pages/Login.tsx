@@ -137,11 +137,8 @@ const Login = () => {
           <img 
             src={servicebokLogo} 
             alt="Servicebok" 
-            className="mx-auto h-24 mb-6"
+            className="mx-auto h-16 mb-6"
           />
-          <p className="text-muted-foreground mt-2">
-            Spåra din fordons servicehistorik
-          </p>
         </div>
 
         <Card className="bg-gradient-card border-border shadow-card">
