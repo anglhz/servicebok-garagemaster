@@ -12,11 +12,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical, Download, FileDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { AnimatedPage } from "@/components/AnimatedPage";
 import { FileUpload } from "@/components/FileUpload";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
+
+// Common service items for quick selection
+const SERVICE_ITEMS = [
+  { id: "oljebyte", label: "Oljebyte" },
+  { id: "oljefilter", label: "Oljefilter" },
+  { id: "luftfilter", label: "Luftfilter" },
+  { id: "kupefilter", label: "Kupéfilter" },
+  { id: "tandstift", label: "Tändstift" },
+  { id: "bromsvätska", label: "Bromsvätska" },
+  { id: "bromsbelagg", label: "Bromsbelägg" },
+  { id: "bromsskivor", label: "Bromsskivor" },
+  { id: "kylvätska", label: "Kylvätska" },
+  { id: "branslefilter", label: "Bränslefilter" },
+  { id: "kamrem", label: "Kamrem/Kedja" },
+  { id: "batteri", label: "Batteri" },
+];
 import { exportToPDF, exportToExcel } from "@/lib/exportUtils";
 import SEO from "@/components/SEO";
 interface ServiceEntry {
@@ -165,6 +182,7 @@ const VehicleDetail = () => {
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [selectedServiceItems, setSelectedServiceItems] = useState<string[]>([]);
   const [selectedOwnershipDoc, setSelectedOwnershipDoc] = useState<File | null>(null);
   const [uploadingOwnershipDoc, setUploadingOwnershipDoc] = useState(false);
   const [isAddServiceIntervalDialogOpen, setIsAddServiceIntervalDialogOpen] = useState(false);
@@ -377,6 +395,15 @@ const VehicleDetail = () => {
           receiptUrl = fileName;
           setUploadingFile(false);
         }
+        // Build comments with selected service items
+        let finalComments = formData.comments || "";
+        if (formData.type === "service" && selectedServiceItems.length > 0) {
+          const serviceItemLabels = selectedServiceItems.map(id => 
+            SERVICE_ITEMS.find(item => item.id === id)?.label || id
+          ).join(", ");
+          finalComments = serviceItemLabels + (finalComments ? "\n" + finalComments : "");
+        }
+
         const {
           error
         } = await supabase.from('service_entries').insert({
@@ -386,7 +413,7 @@ const VehicleDetail = () => {
           date: formData.date,
           mileage: parseInt(formData.mileage),
           workshop: formData.workshop,
-          comments: formData.comments || null,
+          comments: finalComments || null,
           receipt_url: receiptUrl
         });
         if (error) {
@@ -412,6 +439,7 @@ const VehicleDetail = () => {
           comments: ""
         });
         setSelectedFile(null);
+        setSelectedServiceItems([]);
       } catch (error) {
         console.error('Error in handleAddEntry:', error);
       }
@@ -1162,7 +1190,10 @@ const VehicleDetail = () => {
                       </AlertDialogContent>
                     </AlertDialog>
                     
-                    <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                    <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
+                      setIsAddDialogOpen(open);
+                      if (!open) setSelectedServiceItems([]);
+                    }}>
                       <DialogTrigger asChild>
                         <Button variant="gradient">
                           <Plus className="mr-2 h-4 w-4" />
@@ -1212,9 +1243,39 @@ const VehicleDetail = () => {
                             })} className="bg-background border-border" />
                             </div>
                             
+                            {/* Service items checkboxes - only show for service type */}
+                            {formData.type === "service" && (
+                              <div>
+                                <Label className="mb-3 block">Utförda åtgärder</Label>
+                                <div className="grid grid-cols-2 gap-2 p-3 bg-background rounded-lg border border-border">
+                                  {SERVICE_ITEMS.map((item) => (
+                                    <div key={item.id} className="flex items-center space-x-2">
+                                      <Checkbox
+                                        id={`service-${item.id}`}
+                                        checked={selectedServiceItems.includes(item.id)}
+                                        onCheckedChange={(checked) => {
+                                          if (checked) {
+                                            setSelectedServiceItems([...selectedServiceItems, item.id]);
+                                          } else {
+                                            setSelectedServiceItems(selectedServiceItems.filter(i => i !== item.id));
+                                          }
+                                        }}
+                                      />
+                                      <label
+                                        htmlFor={`service-${item.id}`}
+                                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                                      >
+                                        {item.label}
+                                      </label>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            
                             <div>
-                              <Label htmlFor="comments">Kommentarer</Label>
-                              <Textarea id="comments" placeholder="Oljebyte, bytte luftfilter..." value={formData.comments} onChange={e => setFormData({
+                              <Label htmlFor="comments">Övriga kommentarer</Label>
+                              <Textarea id="comments" placeholder="Andra anmärkningar..." value={formData.comments} onChange={e => setFormData({
                               ...formData,
                               comments: e.target.value
                             })} className="bg-background border-border" />
