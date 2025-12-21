@@ -589,10 +589,22 @@ const Settings = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
+                      <Label htmlFor="current_password">Nuvarande lösenord</Label>
+                      <Input
+                        id="current_password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={passwordForm.current_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    <div>
                       <Label htmlFor="new_password">Nytt lösenord</Label>
                       <Input
                         id="new_password"
                         type="password"
+                        autoComplete="new-password"
                         value={passwordForm.new_password}
                         onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
                         className="bg-background border-border"
@@ -603,6 +615,7 @@ const Settings = () => {
                       <Input
                         id="confirm_password"
                         type="password"
+                        autoComplete="new-password"
                         value={passwordForm.confirm_password}
                         onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
                         className="bg-background border-border"
@@ -612,7 +625,12 @@ const Settings = () => {
                       <Button
                         variant="gradient"
                         onClick={handleChangePassword}
-                        disabled={changingPassword || !passwordForm.new_password || !passwordForm.confirm_password}
+                        disabled={
+                          changingPassword ||
+                          !passwordForm.current_password ||
+                          !passwordForm.new_password ||
+                          !passwordForm.confirm_password
+                        }
                         className="w-full"
                       >
                         {changingPassword ? "Ändrar..." : "Ändra lösenord"}
@@ -893,10 +911,22 @@ const Settings = () => {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
+                      <Label htmlFor="current_password_desktop">Nuvarande lösenord</Label>
+                      <Input
+                        id="current_password_desktop"
+                        type="password"
+                        autoComplete="current-password"
+                        value={passwordForm.current_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                        className="bg-background border-border"
+                      />
+                    </div>
+                    <div>
                       <Label htmlFor="new_password_desktop">Nytt lösenord</Label>
                       <Input
                         id="new_password_desktop"
                         type="password"
+                        autoComplete="new-password"
                         value={passwordForm.new_password}
                         onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
                         className="bg-background border-border"
@@ -907,6 +937,7 @@ const Settings = () => {
                       <Input
                         id="confirm_password_desktop"
                         type="password"
+                        autoComplete="new-password"
                         value={passwordForm.confirm_password}
                         onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
                         className="bg-background border-border"
@@ -916,7 +947,12 @@ const Settings = () => {
                       <Button
                         variant="gradient"
                         onClick={handleChangePassword}
-                        disabled={changingPassword || !passwordForm.new_password || !passwordForm.confirm_password}
+                        disabled={
+                          changingPassword ||
+                          !passwordForm.current_password ||
+                          !passwordForm.new_password ||
+                          !passwordForm.confirm_password
+                        }
                         className="w-full sm:w-auto"
                       >
                         {changingPassword ? "Ändrar..." : "Ändra lösenord"}
