@@ -52,14 +52,41 @@
     <!-- PWA Service Worker -->
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then(registration => {
-              console.log('SW registered: ', registration);
-            })
-            .catch(registrationError => {
-              console.log('SW registration failed: ', registrationError);
+        // Ensure updated service worker takes control quickly (prevents stale cached JS/HTML)
+        let refreshing = false;
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+
+        window.addEventListener('load', async () => {
+          try {
+            const registration = await navigator.serviceWorker.register('/sw.js');
+
+            // Trigger update check immediately
+            await registration.update();
+
+            // If there's a waiting worker, activate it now
+            if (registration.waiting) {
+              registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+
+            registration.addEventListener('updatefound', () => {
+              const newWorker = registration.installing;
+              if (!newWorker) return;
+
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  // New version is ready; trigger activation
+                  newWorker.postMessage({ type: 'SKIP_WAITING' });
+                }
+              });
             });
+          } catch (err) {
+            console.log('SW registration failed: ', err);
+          }
         });
       }
     </script>
