@@ -506,6 +506,9 @@ const Settings = () => {
                         {showPasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
+                    {validationErrors.currentPassword && (
+                      <p className="text-sm text-destructive">{validationErrors.currentPassword}</p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="newPassword">Nytt lösenord</Label>
