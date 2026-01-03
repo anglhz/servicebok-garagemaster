@@ -273,6 +273,66 @@ export const useSecureAuth = () => {
     }
   }, [toast]);
 
+  const signInWithGoogle = useCallback(async () => {
+    setLoading(true);
+    
+    try {
+      securityMonitor.logEvent({
+        type: 'auth_success',
+        identifier: 'google_oauth_attempt',
+        details: { action: 'signInWithGoogle' }
+      });
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/garage`
+        }
+      });
+
+      if (error) {
+        securityMonitor.logEvent({
+          type: 'auth_failure',
+          identifier: 'google_oauth',
+          details: { 
+            error: error.message,
+            action: 'signInWithGoogle'
+          }
+        });
+        
+        toast({
+          title: "Google-inloggning misslyckades",
+          description: getGenericErrorMessage('auth'),
+          variant: "destructive",
+        });
+        
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      logSecureError(error, 'signInWithGoogle');
+      securityMonitor.logEvent({
+        type: 'auth_failure',
+        identifier: 'google_oauth',
+        details: { 
+          error: 'Network or unexpected error',
+          action: 'signInWithGoogle'
+        }
+      });
+      
+      toast({
+        title: "Google-inloggning misslyckades",
+        description: getGenericErrorMessage('network'),
+        variant: "destructive",
+      });
+      
+      return { success: false, error: 'Network error' };
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
   const signOut = useCallback(async () => {
     setLoading(true);
     
@@ -321,6 +381,7 @@ export const useSecureAuth = () => {
     isInitialized,
     signIn,
     signUp,
+    signInWithGoogle,
     signOut,
   };
 };
