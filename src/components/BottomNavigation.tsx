@@ -1,4 +1,4 @@
-import { Car, Settings, Plus, LayoutDashboard } from "lucide-react";
+import { Car, Settings, Plus } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useHaptics } from "@/hooks/useHaptics";
@@ -37,18 +37,6 @@ export const BottomNavigation = ({ onAddVehicle }: BottomNavigationProps) => {
         >
           <Car className="h-5 w-5" />
           <span className="text-xs">Garage</span>
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`flex flex-col items-center gap-1 h-auto py-2 button-press transition-quick ${
-            isActive('/dashboard') ? 'text-primary' : 'text-muted-foreground'
-          }`}
-          onClick={() => handleNavigation('/dashboard')}
-        >
-          <LayoutDashboard className="h-5 w-5" />
-          <span className="text-xs">Dashboard</span>
         </Button>
 
         {/* Floating Add Button */}
