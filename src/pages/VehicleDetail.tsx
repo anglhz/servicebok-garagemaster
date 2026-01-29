@@ -1200,7 +1200,7 @@ const VehicleDetail = () => {
                           Lägg till
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="bg-card border-border max-w-md">
+                      <DialogContent className="bg-card border-border max-w-md max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                           <DialogTitle>Lägg till servicepost</DialogTitle>
                           <DialogDescription>
