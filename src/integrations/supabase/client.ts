@@ -2,8 +2,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://befukejwmhzglkjswnts.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlZnVrZWp3bWh6Z2xranN3bnRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQzMjk2MDgsImV4cCI6MjA2OTkwNTYwOH0.BDi1bh2t1JOPKRi7cOpk34PNFDf8HKCHiMjEhbXMang";
+const SUPABASE_URL = "https://api.intuitive-gaming.com";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
