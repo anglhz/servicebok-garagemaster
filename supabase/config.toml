@@ -1,4 +1,4 @@
-project_id = "befukejwmhzglkjswnts"
+project_id = "local"
 
 [functions.trigger-n8n-workflow]
 verify_jwt = true
