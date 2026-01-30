@@ -11,8 +11,8 @@ export default defineConfig(({ mode }) => ({
     headers: {
       // Content Security Policy for security hardening
       'Content-Security-Policy': mode === 'development' 
-        ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api.intuitive-gaming.com wss://api.intuitive-gaming.com https://api.lovable.dev wss://api.lovable.dev; frame-src 'none'; object-src 'none';"
-        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api.intuitive-gaming.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';",
+        ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api-servicebok.fertekz.com wss://api-servicebok.fertekz.com https://api.lovable.dev wss://api.lovable.dev; frame-src 'none'; object-src 'none';"
+        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://api-servicebok.fertekz.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';",
       // Additional security headers
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
