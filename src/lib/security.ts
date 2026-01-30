@@ -279,7 +279,7 @@ export const getCSPDirectives = () => ({
   "style-src": ["'self'", "'unsafe-inline'", "https:"],
   "img-src": ["'self'", "data:", "https:"],
   "font-src": ["'self'", "https:"],
-  "connect-src": ["'self'", "https://api.intuitive-gaming.com"],
+  "connect-src": ["'self'", "https://api-servicebok.fertekz.com"],
   "frame-src": ["'none'"],
   "object-src": ["'none'"],
   "base-uri": ["'self'"],
