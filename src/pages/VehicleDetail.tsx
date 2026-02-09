@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical, Download, FileDown } from "lucide-react";
+import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical, Download, FileDown, FolderOpen } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
@@ -185,6 +186,12 @@ const VehicleDetail = () => {
   const [selectedServiceItems, setSelectedServiceItems] = useState<string[]>([]);
   const [selectedOwnershipDoc, setSelectedOwnershipDoc] = useState<File | null>(null);
   const [uploadingOwnershipDoc, setUploadingOwnershipDoc] = useState(false);
+  
+  // Document section state
+  const [vehicleDocuments, setVehicleDocuments] = useState<Array<{id: string; vehicle_id: string; user_id: string; document_type: string; document_url: string; document_name: string; created_at: string}>>([]);
+  const [selectedDocType, setSelectedDocType] = useState<string>("agarbevis");
+  const [selectedDocFile, setSelectedDocFile] = useState<File | null>(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
   const [isAddServiceIntervalDialogOpen, setIsAddServiceIntervalDialogOpen] = useState(false);
   const [customServiceIntervals, setCustomServiceIntervals] = useState<ServiceInterval[]>([]);
   const [loadingIntervals, setLoadingIntervals] = useState(false);
@@ -316,6 +323,21 @@ const VehicleDetail = () => {
       setLoadingSpecData(false);
     }
   }, [vehicle?.registration_number, toast]);
+  // Fetch vehicle documents
+  const fetchVehicleDocuments = useCallback(async () => {
+    if (!id) return;
+    const { data, error } = await supabase
+      .from('vehicle_documents' as any)
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.error('Error fetching vehicle documents:', error);
+    } else {
+      setVehicleDocuments((data || []) as any);
+    }
+  }, [id]);
+
   useEffect(() => {
     const fetchVehicle = async () => {
       if (!id) return;
@@ -341,8 +363,10 @@ const VehicleDetail = () => {
       fetchServiceEntries();
       fetchEngineOils();
       fetchServiceIntervals();
+      fetchVehicleDocuments();
     }
-  }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, toast]);
+  }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, fetchVehicleDocuments, toast]);
+
 
   // Fetch vehicle spec data when vehicle data is loaded
   useEffect(() => {
@@ -686,6 +710,68 @@ const VehicleDetail = () => {
       description: "Ägarbeviset har tagits bort"
     });
   };
+
+  // Document section handlers
+  const handleUploadDocument = async () => {
+    if (!selectedDocFile || !id) return;
+    setUploadingDoc(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({ title: "Fel", description: "Du måste vara inloggad", variant: "destructive" });
+        return;
+      }
+      const fileExt = selectedDocFile.name.split('.').pop();
+      const fileName = `${user.id}/doc_${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage.from('receipts').upload(fileName, selectedDocFile);
+      if (uploadError) {
+        toast({ title: "Fel", description: "Kunde inte ladda upp dokumentet", variant: "destructive" });
+        return;
+      }
+      const { error } = await supabase.from('vehicle_documents' as any).insert({
+        vehicle_id: id,
+        user_id: user.id,
+        document_type: selectedDocType,
+        document_url: fileName,
+        document_name: selectedDocFile.name,
+      });
+      if (error) {
+        toast({ title: "Fel", description: "Kunde inte spara dokumentet", variant: "destructive" });
+        return;
+      }
+      toast({ title: "Sparat", description: "Dokumentet har laddats upp" });
+      setSelectedDocFile(null);
+      fetchVehicleDocuments();
+    } catch (error) {
+      console.error('Error uploading document:', error);
+    } finally {
+      setUploadingDoc(false);
+    }
+  };
+
+  const handleDeleteDocument = async (doc: { id: string; document_url: string }) => {
+    try {
+      await supabase.storage.from('receipts').remove([doc.document_url]);
+      const { error } = await supabase.from('vehicle_documents' as any).delete().eq('id', doc.id);
+      if (error) {
+        toast({ title: "Fel", description: "Kunde inte ta bort dokumentet", variant: "destructive" });
+        return;
+      }
+      fetchVehicleDocuments();
+      toast({ title: "Borttaget", description: "Dokumentet har tagits bort" });
+    } catch (error) {
+      console.error('Error deleting document:', error);
+    }
+  };
+
+  const docTypeLabel = (type: string) => {
+    switch (type) {
+      case 'agarbevis': return 'Ägarbevis';
+      case 'besiktningsprotokoll': return 'Besiktningsprotokoll';
+      case 'ovrigt': return 'Övrigt';
+      default: return type;
+    }
+  };
   const handleAddServiceInterval = async () => {
     if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm && serviceIntervalFormData.intervalYears && id) {
       try {
@@ -910,41 +996,91 @@ const VehicleDetail = () => {
           {/* Mobile: Single column layout, Desktop: Side column */}
           <div className="w-full lg:col-span-1 space-y-4 lg:space-y-6 order-2 lg:order-1 mb-6 lg:mb-0">
             
-            {/* Ownership Document Card */}
+            {/* Documents Card */}
             <Card className="bg-gradient-card border-border shadow-card">
               <CardHeader>
                 <CardTitle className="flex items-center">
-                  <FileText className="h-5 w-5 mr-2 text-primary" />
-                  Ägarbevis
+                  <FolderOpen className="h-5 w-5 mr-2 text-primary" />
+                  Dokument
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {vehicle?.ownership_document_url ? <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
-                      <div className="flex items-center">
-                        <FileText className="h-4 w-4 text-muted-foreground mr-2" />
-                        <span className="text-sm">Ägarbevis uppladdad</span>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => handleViewImage(vehicle.ownership_document_url!, "Ägarbevis", `agarbevis_${vehicle.registration_number}`)} className="flex-1 sm:flex-none min-w-0">
-                          <span className="truncate">Visa</span>
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={handleDeleteOwnershipDocument} className="text-destructive hover:text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                {/* Backward compat: show legacy ownership doc if exists and no agarbevis in new table */}
+                {vehicle?.ownership_document_url && !vehicleDocuments.some(d => d.document_type === 'agarbevis') && (
+                  <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm truncate">Ägarbevis (äldre)</span>
+                      <Badge variant="secondary" className="text-xs">Ägarbevis</Badge>
                     </div>
-                  </div> : <div className="text-center text-muted-foreground">
-                    <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                    <p className="text-sm">Inget ägarbevis uppladdad</p>
-                  </div>}
-                
-                <div className="space-y-3">
-                  <FileUpload onFileSelect={file => setSelectedOwnershipDoc(file)} selectedFile={selectedOwnershipDoc} accept="image/*,.pdf" label="" placeholder={vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis" : "Ladda upp ägarbevis"} />
-                  
-                  {selectedOwnershipDoc && <Button variant="gradient" size="sm" onClick={handleUpdateOwnershipDocument} disabled={uploadingOwnershipDoc} className="w-full">
-                      {uploadingOwnershipDoc ? "Laddar upp..." : vehicle?.ownership_document_url ? "Ersätt ägarbevis" : "Spara ägarbevis"}
-                    </Button>}
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleViewImage(vehicle.ownership_document_url!, "Ägarbevis", `agarbevis_${vehicle.registration_number}`)}>
+                        Visa
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={handleDeleteOwnershipDocument} className="text-destructive hover:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Document list */}
+                {vehicleDocuments.length > 0 && (
+                  <div className="space-y-2">
+                    {vehicleDocuments.map(doc => (
+                      <div key={doc.id} className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          <span className="text-sm truncate">{doc.document_name}</span>
+                          <Badge variant="secondary" className="text-xs flex-shrink-0">{docTypeLabel(doc.document_type)}</Badge>
+                        </div>
+                        <div className="flex gap-1 flex-shrink-0">
+                          <Button variant="ghost" size="sm" onClick={() => handleViewImage(doc.document_url, docTypeLabel(doc.document_type), doc.document_name)}>
+                            Visa
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleDeleteDocument(doc)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {vehicleDocuments.length === 0 && !vehicle?.ownership_document_url && (
+                  <div className="text-center text-muted-foreground">
+                    <FolderOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-sm">Inga dokument uppladdade</p>
+                  </div>
+                )}
+
+                {/* Upload area */}
+                <div className="space-y-3 pt-2 border-t border-border">
+                  <div>
+                    <Label htmlFor="doc-type" className="text-sm">Dokumenttyp</Label>
+                    <Select value={selectedDocType} onValueChange={setSelectedDocType}>
+                      <SelectTrigger className="bg-background border-border mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="agarbevis">Ägarbevis</SelectItem>
+                        <SelectItem value="besiktningsprotokoll">Besiktningsprotokoll</SelectItem>
+                        <SelectItem value="ovrigt">Övrigt</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <FileUpload
+                    onFileSelect={file => setSelectedDocFile(file)}
+                    selectedFile={selectedDocFile}
+                    accept="image/*,.pdf"
+                    label=""
+                    placeholder="Ladda upp dokument"
+                  />
+                  {selectedDocFile && (
+                    <Button variant="gradient" size="sm" onClick={handleUploadDocument} disabled={uploadingDoc} className="w-full">
+                      {uploadingDoc ? "Laddar upp..." : "Spara dokument"}
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
