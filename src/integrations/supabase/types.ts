@@ -14,7 +14,207 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      engine_oils: {
+        Row: {
+          brand: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          oil_type: string
+          updated_at: string
+          user_id: string
+          vehicle_id: string
+          volume: number | null
+        }
+        Insert: {
+          brand?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          oil_type: string
+          updated_at?: string
+          user_id: string
+          vehicle_id: string
+          volume?: number | null
+        }
+        Update: {
+          brand?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          oil_type?: string
+          updated_at?: string
+          user_id?: string
+          vehicle_id?: string
+          volume?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engine_oils_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          first_name: string | null
+          id: string
+          last_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          first_name?: string | null
+          id: string
+          last_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      service_entries: {
+        Row: {
+          comments: string | null
+          created_at: string
+          date: string
+          id: string
+          mileage: number
+          receipt_url: string | null
+          type: string
+          updated_at: string
+          user_id: string
+          vehicle_id: string
+          workshop: string
+        }
+        Insert: {
+          comments?: string | null
+          created_at?: string
+          date: string
+          id?: string
+          mileage: number
+          receipt_url?: string | null
+          type?: string
+          updated_at?: string
+          user_id: string
+          vehicle_id: string
+          workshop: string
+        }
+        Update: {
+          comments?: string | null
+          created_at?: string
+          date?: string
+          id?: string
+          mileage?: number
+          receipt_url?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+          vehicle_id?: string
+          workshop?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_entries_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_intervals: {
+        Row: {
+          created_at: string
+          id: string
+          interval_km: number | null
+          interval_years: number | null
+          name: string
+          service_type: string | null
+          updated_at: string
+          user_id: string
+          vehicle_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          interval_km?: number | null
+          interval_years?: number | null
+          name: string
+          service_type?: string | null
+          updated_at?: string
+          user_id: string
+          vehicle_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          interval_km?: number | null
+          interval_years?: number | null
+          name?: string
+          service_type?: string | null
+          updated_at?: string
+          user_id?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_intervals_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicles: {
+        Row: {
+          created_at: string
+          current_mileage: number | null
+          id: string
+          make: string | null
+          model: string | null
+          ownership_document_url: string | null
+          registration_number: string
+          updated_at: string
+          user_id: string
+          year: number | null
+        }
+        Insert: {
+          created_at?: string
+          current_mileage?: number | null
+          id?: string
+          make?: string | null
+          model?: string | null
+          ownership_document_url?: string | null
+          registration_number: string
+          updated_at?: string
+          user_id: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          current_mileage?: number | null
+          id?: string
+          make?: string | null
+          model?: string | null
+          ownership_document_url?: string | null
+          registration_number?: string
+          updated_at?: string
+          user_id?: string
+          year?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
