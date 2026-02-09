@@ -1,7 +1,1 @@
-project_id = "local"
-
-[functions.trigger-n8n-workflow]
-verify_jwt = true
-
-[functions.send-contact-email]
-verify_jwt = false
+project_id = "jiqvwxdgyxtdosofqlnb"
