@@ -1,39 +1,36 @@
 
 
-# Fix: Vehicle Spec Data 400 Error
+# Create Vehicle Spec Upload Proxy Function
 
 ## Problem
-
-The `vehicle-specs` storage bucket in Lovable Cloud is empty. When a vehicle is added, the N8N webhook is triggered successfully, but the N8N workflow is still configured to upload the resulting JSON file to your **old Supabase instance**, not to this Lovable Cloud project.
-
-Additionally, there are two conflicting RLS SELECT policies on `storage.objects` for the `vehicle-specs` bucket (one from an old migration requiring auth, one from the new migration allowing public read). This should be cleaned up.
+The `SUPABASE_SERVICE_ROLE_KEY` is a system-managed secret only available to backend functions -- it cannot be viewed or copied from the Secrets UI. This means N8N cannot directly authenticate with the storage bucket.
 
 ## Solution
+Create a new backend function `upload-vehicle-spec` that receives vehicle spec JSON data and uploads it to the `vehicle-specs` storage bucket. N8N calls this function instead of directly accessing storage.
 
-### 1. Clean up duplicate storage policy (database migration)
+## How it works
 
-Remove the old conflicting RLS policy that requires authentication for reading `vehicle-specs`:
+1. N8N workflow calls the new function with the registration number and spec data
+2. The function authenticates using the internal service role key
+3. The function uploads the JSON file to `vehicle-specs/{REG_NUMBER}.json`
+4. Returns success/failure response
 
-```sql
-DROP POLICY IF EXISTS "Allow users to read vehicle spec files" ON storage.objects;
-```
+## N8N Workflow Update
 
-### 2. Improve error handling in VehicleDetail.tsx
+After the function is deployed, update your N8N workflow to:
+- **URL**: `https://jiqvwxdgyxtdosofqlnb.supabase.co/functions/v1/upload-vehicle-spec`
+- **Method**: POST
+- **Headers**: `Content-Type: application/json`
+- **Body**: `{ "registrationNumber": "ABC123", "specData": { ... } }`
 
-Update `fetchVehicleSpecData` to use `getPublicUrl()` with a fetch instead of `download()`, since the bucket is public. Also handle the "file not found" case gracefully without showing an error.
-
-### 3. Update N8N workflow (user action required)
-
-You need to update your N8N workflow to point to the new Lovable Cloud Supabase project:
-
-- **Supabase URL**: `https://jiqvwxdgyxtdosofqlnb.supabase.co`
-- **Service Role Key**: Available in Lovable Cloud settings
-
-The N8N workflow must upload the JSON file to this project's `vehicle-specs` bucket instead of the old one.
+No API key or Service Role Key needed in N8N -- the function handles authentication internally.
 
 ## Technical Details
 
-**File changes:**
-- `src/pages/VehicleDetail.tsx`: Change `download()` to `getPublicUrl()` + fetch, with graceful handling when file doesn't exist (no error toast, just silently skip).
-- Database migration: Drop the duplicate `"Allow users to read vehicle spec files"` policy.
+**New file:** `supabase/functions/upload-vehicle-spec/index.ts`
+- Accepts POST with `registrationNumber` (string) and `specData` (object)
+- Uses `SUPABASE_SERVICE_ROLE_KEY` env var to create an admin Supabase client
+- Uploads `specData` as JSON to `vehicle-specs/{registrationNumber}.json` (upsert)
+- Returns success/error response with CORS headers
+- Input validation: requires registrationNumber, specData must be an object
 
