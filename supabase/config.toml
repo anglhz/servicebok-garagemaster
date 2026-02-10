@@ -1,1 +1,4 @@
 project_id = "jiqvwxdgyxtdosofqlnb"
+
+[functions.migrate-from-external]
+verify_jwt = false
