@@ -176,6 +176,44 @@ export type Database = {
           },
         ]
       }
+      vehicle_documents: {
+        Row: {
+          category: string
+          created_at: string
+          file_name: string | null
+          file_url: string
+          id: string
+          user_id: string
+          vehicle_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          file_name?: string | null
+          file_url: string
+          id?: string
+          user_id: string
+          vehicle_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          file_name?: string | null
+          file_url?: string
+          id?: string
+          user_id?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_documents_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicles: {
         Row: {
           created_at: string

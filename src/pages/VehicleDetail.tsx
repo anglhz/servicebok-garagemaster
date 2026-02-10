@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ArrowLeft, Plus, Calendar, Wrench, FileText, Upload, AlertCircle, Edit2, Trash2, MoreVertical, Download, FileDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { AnimatedPage } from "@/components/AnimatedPage";
@@ -65,6 +66,22 @@ interface ServiceInterval {
   intervalYears: number;
   serviceType: string;
 }
+interface VehicleDocument {
+  id: string;
+  vehicle_id: string;
+  user_id: string;
+  category: string;
+  file_url: string;
+  file_name: string | null;
+  created_at: string;
+}
+
+const DOC_CATEGORIES = [
+  { value: "agarbevis", label: "Ägarbevis" },
+  { value: "besiktningsprotokoll", label: "Besiktningsprotokoll" },
+  { value: "ovrigt", label: "Övrigt" },
+];
+
 interface EngineOil {
   id: string;
   vehicle_id: string;
@@ -185,6 +202,8 @@ const VehicleDetail = () => {
   const [selectedServiceItems, setSelectedServiceItems] = useState<string[]>([]);
   const [selectedOwnershipDoc, setSelectedOwnershipDoc] = useState<File | null>(null);
   const [uploadingOwnershipDoc, setUploadingOwnershipDoc] = useState(false);
+  const [vehicleDocuments, setVehicleDocuments] = useState<VehicleDocument[]>([]);
+  const [selectedDocCategory, setSelectedDocCategory] = useState<string>("agarbevis");
   const [isAddServiceIntervalDialogOpen, setIsAddServiceIntervalDialogOpen] = useState(false);
   const [customServiceIntervals, setCustomServiceIntervals] = useState<ServiceInterval[]>([]);
   const [loadingIntervals, setLoadingIntervals] = useState(false);
@@ -283,6 +302,19 @@ const VehicleDetail = () => {
     }
     setLoadingIntervals(false);
   }, [id, toast]);
+  const fetchVehicleDocuments = useCallback(async () => {
+    if (!id) return;
+    const { data, error } = await supabase
+      .from('vehicle_documents' as any)
+      .select('*')
+      .eq('vehicle_id', id)
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.error('Error fetching vehicle documents:', error);
+    } else {
+      setVehicleDocuments((data || []) as unknown as VehicleDocument[]);
+    }
+  }, [id]);
   const fetchVehicleSpecData = useCallback(async () => {
     if (!vehicle?.registration_number) return;
     setLoadingSpecData(true);
@@ -338,8 +370,9 @@ const VehicleDetail = () => {
       fetchServiceEntries();
       fetchEngineOils();
       fetchServiceIntervals();
+      fetchVehicleDocuments();
     }
-  }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, toast]);
+  }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, fetchVehicleDocuments, toast]);
 
   // Fetch vehicle spec data when vehicle data is loaded
   useEffect(() => {
@@ -584,104 +617,63 @@ const VehicleDetail = () => {
       setIsImageViewerOpen(true);
     }
   };
-  const uploadOwnershipDocument = async () => {
-    if (!selectedOwnershipDoc || !id) return null;
+  const handleUploadDocument = async () => {
+    if (!selectedOwnershipDoc || !id) return;
     setUploadingOwnershipDoc(true);
     try {
-      const {
-        data: {
-          user
-        }
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast({
-          title: "Fel",
-          description: "Du måste vara inloggad",
-          variant: "destructive"
-        });
-        return null;
+        toast({ title: "Fel", description: "Du måste vara inloggad", variant: "destructive" });
+        return;
       }
       const fileExt = selectedOwnershipDoc.name.split('.').pop();
-      const fileName = `${user.id}/ownership_${Date.now()}.${fileExt}`;
-      const {
-        error: uploadError
-      } = await supabase.storage.from('receipts').upload(fileName, selectedOwnershipDoc);
+      const storagePath = `${user.id}/doc_${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage.from('receipts').upload(storagePath, selectedOwnershipDoc);
       if (uploadError) {
-        console.error('Error uploading ownership document:', uploadError);
-        toast({
-          title: "Fel",
-          description: "Kunde inte ladda upp ägarbeviset",
-          variant: "destructive"
-        });
-        return null;
+        console.error('Error uploading document:', uploadError);
+        toast({ title: "Fel", description: "Kunde inte ladda upp dokumentet", variant: "destructive" });
+        return;
       }
-      return fileName;
+      const { error } = await supabase.from('vehicle_documents' as any).insert({
+        vehicle_id: id,
+        user_id: user.id,
+        category: selectedDocCategory,
+        file_url: storagePath,
+        file_name: selectedOwnershipDoc.name,
+      });
+      if (error) {
+        console.error('Error saving document record:', error);
+        toast({ title: "Fel", description: "Kunde inte spara dokumentet", variant: "destructive" });
+        return;
+      }
+      setSelectedOwnershipDoc(null);
+      fetchVehicleDocuments();
+      toast({ title: "Uppladdat", description: "Dokumentet har sparats" });
     } finally {
       setUploadingOwnershipDoc(false);
     }
   };
-  const handleUpdateOwnershipDocument = async () => {
-    if (!selectedOwnershipDoc || !id) return;
-    const newDocUrl = await uploadOwnershipDocument();
-    if (!newDocUrl) return;
-
-    // Delete old document if it exists
-    if (vehicle?.ownership_document_url) {
-      await supabase.storage.from('receipts').remove([vehicle.ownership_document_url]);
-    }
-    const {
-      error
-    } = await supabase.from('vehicles').update({
-      ownership_document_url: newDocUrl
-    }).eq('id', id);
+  const handleDeleteDocument = async (doc: VehicleDocument) => {
+    await supabase.storage.from('receipts').remove([doc.file_url]);
+    const { error } = await supabase.from('vehicle_documents' as any).delete().eq('id', doc.id);
     if (error) {
-      console.error('Error updating ownership document:', error);
-      toast({
-        title: "Fel",
-        description: "Kunde inte uppdatera ägarbeviset",
-        variant: "destructive"
-      });
+      console.error('Error deleting document:', error);
+      toast({ title: "Fel", description: "Kunde inte ta bort dokumentet", variant: "destructive" });
       return;
     }
-    setVehicle(prev => prev ? {
-      ...prev,
-      ownership_document_url: newDocUrl
-    } : null);
-    setSelectedOwnershipDoc(null);
-    toast({
-      title: "Uppdaterat",
-      description: "Ägarbeviset har uppdaterats"
-    });
+    fetchVehicleDocuments();
+    toast({ title: "Borttaget", description: "Dokumentet har tagits bort" });
   };
   const handleDeleteOwnershipDocument = async () => {
     if (!vehicle?.ownership_document_url || !id) return;
-
-    // Delete file from storage
     await supabase.storage.from('receipts').remove([vehicle.ownership_document_url]);
-
-    // Update database
-    const {
-      error
-    } = await supabase.from('vehicles').update({
-      ownership_document_url: null
-    }).eq('id', id);
+    const { error } = await supabase.from('vehicles').update({ ownership_document_url: null }).eq('id', id);
     if (error) {
-      console.error('Error deleting ownership document:', error);
-      toast({
-        title: "Fel",
-        description: "Kunde inte ta bort ägarbeviset",
-        variant: "destructive"
-      });
+      toast({ title: "Fel", description: "Kunde inte ta bort ägarbeviset", variant: "destructive" });
       return;
     }
-    setVehicle(prev => prev ? {
-      ...prev,
-      ownership_document_url: null
-    } : null);
-    toast({
-      title: "Borttaget",
-      description: "Ägarbeviset har tagits bort"
-    });
+    setVehicle(prev => prev ? { ...prev, ownership_document_url: null } : null);
+    toast({ title: "Borttaget", description: "Ägarbeviset har tagits bort" });
   };
   const handleAddServiceInterval = async () => {
     if (serviceIntervalFormData.name && serviceIntervalFormData.intervalKm && serviceIntervalFormData.intervalYears && id) {
@@ -907,41 +899,83 @@ const VehicleDetail = () => {
           {/* Mobile: Single column layout, Desktop: Side column */}
           <div className="w-full lg:col-span-1 space-y-4 lg:space-y-6 order-2 lg:order-1 mb-6 lg:mb-0">
             
-            {/* Ownership Document Card */}
+            {/* Documents Card */}
             <Card className="bg-gradient-card border-border shadow-card">
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <FileText className="h-5 w-5 mr-2 text-primary" />
-                  Ägarbevis
+                  Dokument
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {vehicle?.ownership_document_url ? <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
-                      <div className="flex items-center">
-                        <FileText className="h-4 w-4 text-muted-foreground mr-2" />
-                        <span className="text-sm">Ägarbevis uppladdad</span>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => handleViewImage(vehicle.ownership_document_url!, "Ägarbevis", `agarbevis_${vehicle.registration_number}`)} className="flex-1 sm:flex-none min-w-0">
-                          <span className="truncate">Visa</span>
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={handleDeleteOwnershipDocument} className="text-destructive hover:text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                {/* Legacy ownership document */}
+                {vehicle?.ownership_document_url && (
+                  <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                      <span className="text-sm truncate">Ägarbevis (legacy)</span>
+                      <Badge variant="secondary" className="text-xs flex-shrink-0">Ägarbevis</Badge>
                     </div>
-                  </div> : <div className="text-center text-muted-foreground">
+                    <div className="flex gap-1 flex-shrink-0">
+                      <Button variant="ghost" size="sm" onClick={() => handleViewImage(vehicle.ownership_document_url!, "Ägarbevis", `agarbevis_${vehicle.registration_number}`)}>
+                        Visa
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={handleDeleteOwnershipDocument} className="text-destructive hover:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Documents from vehicle_documents table */}
+                {vehicleDocuments.map((doc) => (
+                  <div key={doc.id} className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                      <span className="text-sm truncate">{doc.file_name || 'Dokument'}</span>
+                      <Badge variant="secondary" className="text-xs flex-shrink-0">
+                        {DOC_CATEGORIES.find(c => c.value === doc.category)?.label || doc.category}
+                      </Badge>
+                    </div>
+                    <div className="flex gap-1 flex-shrink-0">
+                      <Button variant="ghost" size="sm" onClick={() => handleViewImage(doc.file_url, doc.file_name || 'Dokument', doc.file_name || undefined)}>
+                        Visa
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleDeleteDocument(doc)} className="text-destructive hover:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+
+                {!vehicle?.ownership_document_url && vehicleDocuments.length === 0 && (
+                  <div className="text-center text-muted-foreground">
                     <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                    <p className="text-sm">Inget ägarbevis uppladdad</p>
-                  </div>}
-                
-                <div className="space-y-3">
-                  <FileUpload onFileSelect={file => setSelectedOwnershipDoc(file)} selectedFile={selectedOwnershipDoc} accept="image/*,.pdf" label="" placeholder={vehicle?.ownership_document_url ? "Ladda upp nytt ägarbevis" : "Ladda upp ägarbevis"} />
-                  
-                  {selectedOwnershipDoc && <Button variant="gradient" size="sm" onClick={handleUpdateOwnershipDocument} disabled={uploadingOwnershipDoc} className="w-full">
-                      {uploadingOwnershipDoc ? "Laddar upp..." : vehicle?.ownership_document_url ? "Ersätt ägarbevis" : "Spara ägarbevis"}
-                    </Button>}
+                    <p className="text-sm">Inga dokument uppladdade</p>
+                  </div>
+                )}
+
+                {/* Upload new document */}
+                <div className="space-y-3 pt-2 border-t border-border">
+                  <Label>Dokumenttyp</Label>
+                  <Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}>
+                    <SelectTrigger className="bg-background border-border">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover border-border">
+                      {DOC_CATEGORIES.map((cat) => (
+                        <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <FileUpload onFileSelect={file => setSelectedOwnershipDoc(file)} selectedFile={selectedOwnershipDoc} accept="image/*,.pdf" label="" placeholder="Ladda upp dokument" />
+
+                  {selectedOwnershipDoc && (
+                    <Button variant="gradient" size="sm" onClick={handleUploadDocument} disabled={uploadingOwnershipDoc} className="w-full">
+                      {uploadingOwnershipDoc ? "Laddar upp..." : "Spara dokument"}
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
