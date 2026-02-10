@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Allow users to read vehicle spec files" ON storage.objects;
