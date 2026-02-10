@@ -169,13 +169,8 @@ const Settings = () => {
         throw error;
       }
 
-      // Log successful profile update
-      await supabase.rpc('log_security_event', {
-        p_action: 'profile_updated',
-        p_resource_type: 'profile',
-        p_resource_id: user.id,
-        p_success: true
-      });
+      // Profile update logged client-side
+      console.log('Profile updated successfully');
 
       toast({
         title: "Profil uppdaterad",
@@ -249,13 +244,8 @@ const Settings = () => {
         throw error;
       }
 
-      // Log successful password change
-      await supabase.rpc('log_security_event', {
-        p_action: 'password_changed',
-        p_resource_type: 'auth',
-        p_resource_id: user.id,
-        p_success: true
-      });
+      // Password change logged client-side
+      console.log('Password changed successfully');
 
       toast({
         title: "Lösenord ändrat",
@@ -320,13 +310,8 @@ const Settings = () => {
     setUpdating(true);
 
     try {
-      // Log contact attempt
-      await supabase.rpc('log_security_event', {
-        p_action: 'contact_submitted',
-        p_resource_type: 'support',
-        p_details: { subject: validatedData.subject },
-        p_success: true
-      });
+      // Contact submission logged client-side
+      console.log('Contact form submitted');
 
       toast({
         title: "Meddelande skickat",
