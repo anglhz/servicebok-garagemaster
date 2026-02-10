@@ -289,26 +289,23 @@ const VehicleDetail = () => {
     try {
       const fileName = `${vehicle.registration_number}.json`;
       console.log('Fetching vehicle spec data for:', fileName);
-      const {
-        data,
-        error
-      } = await supabase.storage.from('vehicle-specs').download(fileName);
-      if (error) {
-        console.error('Storage error:', error);
+      const { data: { publicUrl } } = supabase.storage.from('vehicle-specs').getPublicUrl(fileName);
+      const response = await fetch(publicUrl);
+      if (!response.ok) {
+        // File not found or other error — silently skip
+        console.log('Vehicle spec file not available:', response.status);
         setVehicleSpecData(null);
         return;
       }
-      if (data) {
-        const text = await data.text();
-        console.log('Downloaded JSON text:', text);
-        const transformed = parseVehicleSpecJson(text);
-        console.log('Transformed spec data:', transformed);
-        setVehicleSpecData(transformed);
-        toast({
-          title: "Fordonsdata laddad",
-          description: "Serviceinformation har laddats"
-        });
-      }
+      const text = await response.text();
+      console.log('Downloaded JSON text:', text);
+      const transformed = parseVehicleSpecJson(text);
+      console.log('Transformed spec data:', transformed);
+      setVehicleSpecData(transformed);
+      toast({
+        title: "Fordonsdata laddad",
+        description: "Serviceinformation har laddats"
+      });
     } catch (error) {
       console.error('Error fetching vehicle spec data:', error);
       setVehicleSpecData(null);
