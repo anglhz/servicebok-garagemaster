@@ -236,41 +236,27 @@ const handler = async (req: Request): Promise<Response> => {
 
       console.log("Email sent successfully:", emailResponse);
 
-      // Send notification to ntfy (with error handling for quota limits)
+      // Send to n8n webhook
       try {
-        const ntfyResponse = await fetch('https://ntfy.sh/servicebok-fertekz-com', {
-          method: 'POST',
+        await fetch("https://n8n.fertekz.com/webhook-test/96809f01-6a07-4ae3-8985-7eaf6713ad1d", {
+          method: "POST",
           headers: {
-            'Content-Type': 'text/plain',
-            'Title': `Nytt meddelande från ${name}`,
-            'Priority': 'default',
-            'Tags': 'email,contact'
+            "Content-Type": "application/json",
           },
-          body: `
-Nytt meddelande från kontaktformuläret:
-
-Från: ${name} (${email})
-Ämne: ${subject || 'Inget ämne angivet'}
-
-Meddelande:
-${message}
-
----
-Skickat från Servicebok app
-IP: ${clientIP}
-          `.trim()
+          body: JSON.stringify({
+            website: "servicebok.fertekz.com",
+            type: "contact_form",
+            name,
+            email,
+            subject,
+            message,
+            timestamp: new Date().toISOString(),
+          }),
         });
-
-        if (!ntfyResponse.ok) {
-          const errorText = await ntfyResponse.text();
-          console.error('Failed to send ntfy notification:', errorText);
-          // Don't fail the whole request if ntfy fails
-        } else {
-          console.log('Ntfy notification sent successfully');
-        }
+        console.log('n8n webhook sent successfully');
       } catch (error) {
-        console.error('Error sending ntfy notification:', error);
-        // Don't fail the whole request if ntfy fails
+        console.error('Error sending n8n webhook:', error);
+        // Don't fail the whole request if n8n fails
       }
 
     } catch (emailError) {
