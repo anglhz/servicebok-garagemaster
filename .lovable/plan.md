@@ -1,18 +1,33 @@
 
 
-## Uppdatera kontaktformulär: Byt ntfy mot n8n
+## Fix: Resend "Invalid from field" (502-fel)
 
-### Ändringar i `supabase/functions/send-contact-email/index.ts`
+### Problem
+Edge-funktionen `send-contact-email` returnerar 502 eftersom Resend avvisar `from`-fältet. Hemligheten `RESEND_FROM_EMAIL` innehaller troligen ett ogiltigt varde som, nar det wrappas i formatet `Name <address>`, ger en ogiltig strang.
 
-1. **Kommentera bort ntfy-blocket** (rad ~188-217) - hela try/catch-blocket som skickar till ntfy.sh
-2. **Lägg till n8n webhook-anrop** på samma plats, som skickar kontaktformulärsdata till:
-   `https://n8n.fertekz.com/webhook-test/96809f01-6a07-4ae3-8985-7eaf6713ad1d`
+### Losning
+Gorr `from`-konstruktionen mer robust i `supabase/functions/send-contact-email/index.ts`:
 
-Payload till n8n:
-- `website`: "servicebok.fertekz.com"
-- `type`: "contact_form"
-- `name`, `email`, `subject`, `message` (saniterade värden)
-- `timestamp`: ISO-timestamp
+1. **Validera `RESEND_FROM_EMAIL`** - kontrollera att vardet ar en giltig e-postadress innan det anvands
+2. **Hantera edge cases** - om vardet redan innehaller `<` och `>` (dvs redan ar i "Name email" format), anvand det som det ar istallet for att wrappa det igen
+3. **Fallback** - om vardet ar ogiltigt, anvand `onboarding@resend.dev` som standard
 
-n8n-anropet wrappas i try/catch precis som ntfy var, så att ett eventuellt fel inte stoppar hela kontaktformuläret från att returnera success.
+### Teknisk andring
+
+**Fil:** `supabase/functions/send-contact-email/index.ts`
+
+Byt ut den nuvarande `from`-konstruktionen (rad ~173-176):
+```
+const fromDisplay = Deno.env.get('RESEND_FROM_NAME') || 'Servicebok';
+const fromAddress = Deno.env.get('RESEND_FROM_EMAIL') || 'onboarding@resend.dev';
+const from = `${fromDisplay} <${fromAddress}>`;
+```
+
+Med en robustare version som:
+- Kontrollerar om `RESEND_FROM_EMAIL` redan ar i "Name email" format
+- Validerar att adressen ser ut som en e-postadress
+- Faller tillbaka till `onboarding@resend.dev` vid ogiltigt varde
+
+### Alternativ
+Om du vet vilket varde `RESEND_FROM_EMAIL` har kan vi ocksa bara uppdatera hemligheten till en giltig e-postadress direkt. Observera att Resend kraver att avsandardomanen ar verifierad -- `onboarding@resend.dev` fungerar bara for test.
 
