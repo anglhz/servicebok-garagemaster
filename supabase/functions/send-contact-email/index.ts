@@ -194,8 +194,21 @@ const handler = async (req: Request): Promise<Response> => {
     // Send email to tommy@fertekz.com using Resend
     try {
       const fromDisplay = Deno.env.get('RESEND_FROM_NAME') || 'Servicebok';
-      const fromAddress = Deno.env.get('RESEND_FROM_EMAIL') || 'onboarding@resend.dev';
-      const from = `${fromDisplay} <${fromAddress}>`;
+      const rawFromEmail = (Deno.env.get('RESEND_FROM_EMAIL') || '').trim();
+      
+      let from: string;
+      if (rawFromEmail.includes('<') && rawFromEmail.includes('>')) {
+        // Already in "Name <email>" format, use as-is
+        from = rawFromEmail;
+      } else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawFromEmail)) {
+        // Valid plain email address
+        from = `${fromDisplay} <${rawFromEmail}>`;
+      } else {
+        // Invalid or empty, fallback
+        console.warn('Invalid RESEND_FROM_EMAIL, falling back to onboarding@resend.dev');
+        from = `${fromDisplay} <onboarding@resend.dev>`;
+      }
+      console.log('Using from address:', from);
       const toEnv = Deno.env.get('CONTACT_RECIPIENTS') || 'tommy@fertekz.com';
       const to = toEnv.split(',').map(e => e.trim()).filter(Boolean);
 
