@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "https://esm.sh/resend@4.0.1";
+// import { Resend } from "https://esm.sh/resend@4.0.1";
 
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+// const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -107,44 +107,49 @@ serve(async (req: Request) => {
 
     console.log('Contact form:', { name, email, subject: subject || '(none)', len: message.length });
 
-    // Send email via Resend
-    const emailResponse = await resend.emails.send({
-      from: 'Servicebok <onboarding@resend.dev>',
-      to: ['tommy@fertekz.com'],
-      subject: subject ? `Kontakt från ${escapeHtml(name)} - ${escapeHtml(subject)}` : `Kontakt från ${escapeHtml(name)}`,
-      replyTo: [email],
-      html: `
-        <h2>Nytt meddelande från kontaktformuläret</h2>
-        <p><strong>Från:</strong> ${escapeHtml(name)}</p>
-        <p><strong>E-post:</strong> ${escapeHtml(email)}</p>
-        ${subject ? `<p><strong>Ämne:</strong> ${escapeHtml(subject)}</p>` : ''}
-        <h3>Meddelande:</h3>
-        <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
-        <hr>
-        <p><em>Skickat från Servicebok app</em></p>
-      `,
+    // --- Resend email (commented out for now) ---
+    // const emailResponse = await resend.emails.send({
+    //   from: 'Servicebok <onboarding@resend.dev>',
+    //   to: ['tommy@fertekz.com'],
+    //   subject: subject ? `Kontakt från ${escapeHtml(name)} - ${escapeHtml(subject)}` : `Kontakt från ${escapeHtml(name)}`,
+    //   replyTo: [email],
+    //   html: `
+    //     <h2>Nytt meddelande från kontaktformuläret</h2>
+    //     <p><strong>Från:</strong> ${escapeHtml(name)}</p>
+    //     <p><strong>E-post:</strong> ${escapeHtml(email)}</p>
+    //     ${subject ? `<p><strong>Ämne:</strong> ${escapeHtml(subject)}</p>` : ''}
+    //     <h3>Meddelande:</h3>
+    //     <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
+    //     <hr>
+    //     <p><em>Skickat från Servicebok app</em></p>
+    //   `,
+    // });
+    //
+    // if ((emailResponse as any)?.error) {
+    //   console.error('Resend error:', (emailResponse as any).error);
+    //   return new Response(JSON.stringify({ success: false, error: 'Failed to send email' }), {
+    //     status: 502, headers: { "Content-Type": "application/json", ...corsHeaders }
+    //   });
+    // }
+    //
+    // console.log('Email sent:', emailResponse);
+    // --- End Resend ---
+
+    // n8n webhook (primary delivery)
+    const n8nResponse = await fetch("https://n8n.fertekz.com/webhook-test/96809f01-6a07-4ae3-8985-7eaf6713ad1d", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ website: "servicebok.fertekz.com", type: "contact_form", name, email, subject, message, timestamp: new Date().toISOString() }),
     });
 
-    if ((emailResponse as any)?.error) {
-      console.error('Resend error:', (emailResponse as any).error);
-      return new Response(JSON.stringify({ success: false, error: 'Failed to send email' }), {
+    if (!n8nResponse.ok) {
+      console.error('n8n webhook failed:', n8nResponse.status, n8nResponse.statusText);
+      return new Response(JSON.stringify({ success: false, error: 'Failed to send message' }), {
         status: 502, headers: { "Content-Type": "application/json", ...corsHeaders }
       });
     }
 
-    console.log('Email sent:', emailResponse);
-
-    // n8n webhook (fire-and-forget)
-    try {
-      await fetch("https://n8n.fertekz.com/webhook-test/96809f01-6a07-4ae3-8985-7eaf6713ad1d", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ website: "servicebok.fertekz.com", type: "contact_form", name, email, subject, message, timestamp: new Date().toISOString() }),
-      });
-      console.log('n8n webhook sent');
-    } catch (e) {
-      console.error('n8n webhook failed:', e);
-    }
+    console.log('n8n webhook sent successfully');
 
     return new Response(JSON.stringify({ success: true, message: 'Meddelande skickat!' }), {
       status: 200, headers: { "Content-Type": "application/json", ...corsHeaders }
