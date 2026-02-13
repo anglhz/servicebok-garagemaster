@@ -1,36 +1,18 @@
 
 
-## Dokument-sektion (ersätter Ägarbevis)
+## Uppdatera kontaktformulär: Byt ntfy mot n8n
 
-### Sammanfattning
-Byter ut den nuvarande "Ägarbevis"-rutan mot en ny "Dokument"-sektion som stodjer flera dokumenttyper: **Agarbevis**, **Besiktningsprotokoll** och **Ovrigt**. Varje fordon kan ha flera dokument, var och en med en kategori.
+### Ändringar i `supabase/functions/send-contact-email/index.ts`
 
-### Hur det fungerar
-1. Rubriken "Agarbevis" andras till "Dokument"
-2. Nar man laddar upp en fil valjer man forst dokumenttyp fran en dropdown (Agarbevis / Besiktningsprotokoll / Ovrigt)
-3. Alla uppladdade dokument visas i en lista, grupperade eller markerade med sin kategori
-4. Befintligt agarbevis (fran `vehicles.ownership_document_url`) visas automatiskt som ett legacy-dokument
+1. **Kommentera bort ntfy-blocket** (rad ~188-217) - hela try/catch-blocket som skickar till ntfy.sh
+2. **Lägg till n8n webhook-anrop** på samma plats, som skickar kontaktformulärsdata till:
+   `https://n8n.fertekz.com/webhook-test/96809f01-6a07-4ae3-8985-7eaf6713ad1d`
 
-### Tekniska detaljer
+Payload till n8n:
+- `website`: "servicebok.fertekz.com"
+- `type`: "contact_form"
+- `name`, `email`, `subject`, `message` (saniterade värden)
+- `timestamp`: ISO-timestamp
 
-**Ny databastabell: `vehicle_documents`**
-```text
-id              UUID (PK, default gen_random_uuid())
-vehicle_id      UUID (FK -> vehicles.id, ON DELETE CASCADE)
-user_id         UUID (NOT NULL)
-category        TEXT (NOT NULL) - "agarbevis", "besiktningsprotokoll", "ovrigt"
-file_url        TEXT (NOT NULL) - sokvag i receipts-bucket
-file_name       TEXT - originalfilnamn
-created_at      TIMESTAMPTZ (default now())
-```
+n8n-anropet wrappas i try/catch precis som ntfy var, så att ett eventuellt fel inte stoppar hela kontaktformuläret från att returnera success.
 
-RLS-policies:
-- SELECT/INSERT/UPDATE/DELETE: `auth.uid() = user_id`
-
-**Kodandringar i `VehicleDetail.tsx`:**
-- Ny state for `vehicleDocuments` lista och `selectedDocCategory`
-- Ny `fetchVehicleDocuments()` som hamtar fran `vehicle_documents`
-- Uppdaterad uppladdningslogik som sparar till `vehicle_documents` med vald kategori
-- Visa lista med alla dokument, med kategori-badge, visa- och ta bort-knappar
-- Backward compatibility: om `vehicles.ownership_document_url` finns, visa den som ett legacy-agarbevis
-- Dropdown (Select-komponent) for att valja dokumenttyp vid uppladdning
