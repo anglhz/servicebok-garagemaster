@@ -1,33 +1,39 @@
 
 
-## Fix: Resend "Invalid from field" (502-fel)
+## Gora om kontaktformularets Edge Function
 
-### Problem
-Edge-funktionen `send-contact-email` returnerar 502 eftersom Resend avvisar `from`-fältet. Hemligheten `RESEND_FROM_EMAIL` innehaller troligen ett ogiltigt varde som, nar det wrappas i formatet `Name <address>`, ger en ogiltig strang.
+### Oversikt
+Skriva om `send-contact-email` Edge Function fran grunden med enklare, renare logik:
+- E-post via Resend till `tommy@fertekz.com`
+- n8n webhook (test-URL)
+- Ingen ntfy.sh-kod alls (tas bort helt, inte bara kommenteras)
 
-### Losning
-Gorr `from`-konstruktionen mer robust i `supabase/functions/send-contact-email/index.ts`:
+### Steg
 
-1. **Validera `RESEND_FROM_EMAIL`** - kontrollera att vardet ar en giltig e-postadress innan det anvands
-2. **Hantera edge cases** - om vardet redan innehaller `<` och `>` (dvs redan ar i "Name email" format), anvand det som det ar istallet for att wrappa det igen
-3. **Fallback** - om vardet ar ogiltigt, anvand `onboarding@resend.dev` som standard
+**1. Uppdatera RESEND_API_KEY**
+Spara den nya API-nyckeln (`re_EWsCRjMo_...`) som backend-hemlighet via secrets-verktyget.
 
-### Teknisk andring
+**2. Skriva om `supabase/functions/send-contact-email/index.ts`**
+Behall befintlig sakerhet (rate limiting, validering, sanitering) men forenklat e-postflode:
 
-**Fil:** `supabase/functions/send-contact-email/index.ts`
+- `from`: `Servicebok <onboarding@resend.dev>` (hardkodat -- fungerar for test; byt till verifierad doman senare)
+- `to`: `tommy@fertekz.com` (hardkodat)
+- `replyTo`: avsandarens e-post fran formularet
+- Ta bort alla ntfy-relaterade kodrader helt
+- Behall n8n webhook-anropet till test-URL:en
 
-Byt ut den nuvarande `from`-konstruktionen (rad ~173-176):
-```
-const fromDisplay = Deno.env.get('RESEND_FROM_NAME') || 'Servicebok';
-const fromAddress = Deno.env.get('RESEND_FROM_EMAIL') || 'onboarding@resend.dev';
-const from = `${fromDisplay} <${fromAddress}>`;
-```
+**3. Deploya funktionen**
 
-Med en robustare version som:
-- Kontrollerar om `RESEND_FROM_EMAIL` redan ar i "Name email" format
-- Validerar att adressen ser ut som en e-postadress
-- Faller tillbaka till `onboarding@resend.dev` vid ogiltigt varde
+### Viktig begransning
+Med `onboarding@resend.dev` som avsandare tillater Resend bara att skicka till kontots agares e-post (troligen `tommy.f.andersson@hotmail.com`). Om `tommy@fertekz.com` inte ar samma konto-e-post far du ett 403-fel. Tva alternativ:
+- Andra mottagaren till kontots e-post temporart
+- Verifiera domanen `fertekz.com` i Resend-dashboarden och anvand t.ex. `noreply@fertekz.com` som avsandare
 
-### Alternativ
-Om du vet vilket varde `RESEND_FROM_EMAIL` har kan vi ocksa bara uppdatera hemligheten till en giltig e-postadress direkt. Observera att Resend kraver att avsandardomanen ar verifierad -- `onboarding@resend.dev` fungerar bara for test.
+### Tekniska detaljer
+
+Filen `supabase/functions/send-contact-email/index.ts` skrivs om med:
+- Samma CORS-headers, rate limiting, validering och sanitering som idag
+- Forenklad `from`/`to`-logik utan miljovariabel-fallbacks
+- n8n webhook POST till `https://n8n.fertekz.com/webhook-test/96809f01-6a07-4ae3-8985-7eaf6713ad1d`
+- Inga ntfy.sh-anrop eller ntfy-relaterade importer
 
