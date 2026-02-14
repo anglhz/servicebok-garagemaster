@@ -4,8 +4,9 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 // const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 // Rate limiting (in-memory)
@@ -14,8 +15,12 @@ const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_REQUESTS = 5;
 
 function sanitizeInput(input: string): string {
-  if (typeof input !== 'string') return '';
-  return input.trim().replace(/[<>&"']/g, '').replace(/\s+/g, ' ').substring(0, 1000);
+  if (typeof input !== "string") return "";
+  return input
+    .trim()
+    .replace(/[<>&"']/g, "")
+    .replace(/\s+/g, " ")
+    .substring(0, 1000);
 }
 
 function escapeHtml(unsafe: string): string {
@@ -33,12 +38,14 @@ function validateEmail(email: string): boolean {
 
 function validateInput(data: any): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
-  if (!data.name || typeof data.name !== 'string' || data.name.trim().length < 2) errors.push('Name must be at least 2 characters');
-  if (data.name && data.name.length > 100) errors.push('Name too long');
-  if (!data.email || !validateEmail(data.email)) errors.push('Valid email required');
-  if (!data.message || typeof data.message !== 'string' || data.message.trim().length < 10) errors.push('Message must be at least 10 characters');
-  if (data.message && data.message.length > 2000) errors.push('Message too long');
-  if (data.subject && data.subject.length > 200) errors.push('Subject too long');
+  if (!data.name || typeof data.name !== "string" || data.name.trim().length < 2)
+    errors.push("Name must be at least 2 characters");
+  if (data.name && data.name.length > 100) errors.push("Name too long");
+  if (!data.email || !validateEmail(data.email)) errors.push("Valid email required");
+  if (!data.message || typeof data.message !== "string" || data.message.trim().length < 10)
+    errors.push("Message must be at least 10 characters");
+  if (data.message && data.message.length > 2000) errors.push("Message too long");
+  if (data.subject && data.subject.length > 200) errors.push("Subject too long");
   return { valid: errors.length === 0, errors };
 }
 
@@ -55,57 +62,67 @@ function checkRateLimit(id: string): { allowed: boolean; resetTime?: number } {
 }
 
 serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') {
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ success: false, error: 'Method not allowed' }), {
-      status: 405, headers: { "Content-Type": "application/json", ...corsHeaders }
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ success: false, error: "Method not allowed" }), {
+      status: 405,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   }
 
   try {
     // Size check
-    const contentLength = req.headers.get('content-length');
+    const contentLength = req.headers.get("content-length");
     if (contentLength && parseInt(contentLength) > 10240) {
-      return new Response(JSON.stringify({ success: false, error: 'Request too large' }), {
-        status: 413, headers: { "Content-Type": "application/json", ...corsHeaders }
+      return new Response(JSON.stringify({ success: false, error: "Request too large" }), {
+        status: 413,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
 
     // Rate limit
-    const clientIP = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
+    const clientIP = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
     const rl = checkRateLimit(clientIP);
     if (!rl.allowed) {
       const mins = Math.ceil((rl.resetTime! - Date.now()) / 60000);
-      return new Response(JSON.stringify({ success: false, error: `Too many requests. Try again in ${mins} minutes.` }), {
-        status: 429, headers: { "Content-Type": "application/json", "Retry-After": mins.toString(), ...corsHeaders }
-      });
+      return new Response(
+        JSON.stringify({ success: false, error: `Too many requests. Try again in ${mins} minutes.` }),
+        {
+          status: 429,
+          headers: { "Content-Type": "application/json", "Retry-After": mins.toString(), ...corsHeaders },
+        },
+      );
     }
 
     // Parse body
     let body;
-    try { body = await req.json(); } catch {
-      return new Response(JSON.stringify({ success: false, error: 'Invalid request format' }), {
-        status: 400, headers: { "Content-Type": "application/json", ...corsHeaders }
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ success: false, error: "Invalid request format" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
 
     // Validate
     const validation = validateInput(body);
     if (!validation.valid) {
-      return new Response(JSON.stringify({ success: false, error: validation.errors.join(', ') }), {
-        status: 400, headers: { "Content-Type": "application/json", ...corsHeaders }
+      return new Response(JSON.stringify({ success: false, error: validation.errors.join(", ") }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
 
     const name = sanitizeInput(body.name);
     const email = sanitizeInput(body.email);
-    const subject = body.subject ? sanitizeInput(body.subject) : '';
+    const subject = body.subject ? sanitizeInput(body.subject) : "";
     const message = sanitizeInput(body.message);
 
-    console.log('Contact form:', { name, email, subject: subject || '(none)', len: message.length });
+    console.log("Contact form:", { name, email, subject: subject || "(none)", len: message.length });
 
     // --- Resend email (commented out for now) ---
     // const emailResponse = await resend.emails.send({
@@ -136,29 +153,39 @@ serve(async (req: Request) => {
     // --- End Resend ---
 
     // n8n webhook (primary delivery)
-    const n8nResponse = await fetch("https://n8n.fertekz.com/webhook-test/96809f01-6a07-4ae3-8985-7eaf6713ad1d", {
+    const n8nResponse = await fetch("https://n8n.fertekz.com/webhook/96809f01-6a07-4ae3-8985-7eaf6713ad1d", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ website: "servicebok.fertekz.com", type: "contact_form", name, email, subject, message, timestamp: new Date().toISOString() }),
+      body: JSON.stringify({
+        website: "servicebok.fertekz.com",
+        type: "contact_form",
+        name,
+        email,
+        subject,
+        message,
+        timestamp: new Date().toISOString(),
+      }),
     });
 
     if (!n8nResponse.ok) {
-      console.error('n8n webhook failed:', n8nResponse.status, n8nResponse.statusText);
-      return new Response(JSON.stringify({ success: false, error: 'Failed to send message' }), {
-        status: 502, headers: { "Content-Type": "application/json", ...corsHeaders }
+      console.error("n8n webhook failed:", n8nResponse.status, n8nResponse.statusText);
+      return new Response(JSON.stringify({ success: false, error: "Failed to send message" }), {
+        status: 502,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
 
-    console.log('n8n webhook sent successfully');
+    console.log("n8n webhook sent successfully");
 
-    return new Response(JSON.stringify({ success: true, message: 'Meddelande skickat!' }), {
-      status: 200, headers: { "Content-Type": "application/json", ...corsHeaders }
+    return new Response(JSON.stringify({ success: true, message: "Meddelande skickat!" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
     });
-
   } catch (error) {
-    console.error('Error:', error);
-    return new Response(JSON.stringify({ success: false, error: 'An error occurred' }), {
-      status: 500, headers: { "Content-Type": "application/json", ...corsHeaders }
+    console.error("Error:", error);
+    return new Response(JSON.stringify({ success: false, error: "An error occurred" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   }
 });
