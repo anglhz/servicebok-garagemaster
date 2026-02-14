@@ -4,68 +4,88 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.53.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
 const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    console.log('N8N workflow trigger started');
-    
+    // --- Auth check ---
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: claimsData, error: claimsError } = await supabaseClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const userId = claimsData.claims.sub;
+
+    console.log('N8N workflow trigger started for user:', userId);
+
     const { registrationNumber, vehicleData, dryRun } = await req.json();
-    
-    if (!registrationNumber) {
-      throw new Error('Registration number is required');
+
+    if (!registrationNumber || typeof registrationNumber !== 'string') {
+      return new Response(JSON.stringify({ error: 'Registration number is required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // --- Verify vehicle ownership ---
+    const { data: vehicle, error: vehicleError } = await supabaseClient
+      .from('vehicles')
+      .select('id')
+      .eq('registration_number', registrationNumber)
+      .eq('user_id', userId)
+      .single();
+
+    if (vehicleError || !vehicle) {
+      return new Response(JSON.stringify({ error: 'Vehicle not found or access denied' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const n8nWebhookUrl = Deno.env.get('N8N_WEBHOOK_URL');
-    
+
     if (!n8nWebhookUrl) {
-      const errorMsg = 'N8N_WEBHOOK_URL secret not configured or empty';
-      console.error(errorMsg);
+      console.error('N8N_WEBHOOK_URL secret not configured');
       return new Response(
-        JSON.stringify({ 
-          error: errorMsg,
-          success: false,
-          diagnostics: { secretMissing: true }
-        }),
-        { 
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
+        JSON.stringify({ error: 'Webhook not configured', success: false }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Extract hostname for logging (don't log full URL for security)
     const webhookUrl = new URL(n8nWebhookUrl);
     const hostname = webhookUrl.hostname;
-    console.log(`N8N webhook hostname: ${hostname}`);
-    console.log(`Triggering N8N workflow for registration: ${registrationNumber}`);
 
-    // Support dry run mode for diagnostics
+    // Dry run mode
     if (dryRun) {
       return new Response(
-        JSON.stringify({ 
-          success: true,
-          dryRun: true,
-          message: 'Dry run - webhook not called',
-          diagnostics: {
-            webhookHostname: hostname,
-            secretConfigured: true,
-            registrationNumber
-          }
-        }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        JSON.stringify({ success: true, dryRun: true, message: 'Dry run - webhook not called' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Prepare data for N8N workflow
+    // Prepare and send webhook
     const webhookData = {
       registrationNumber,
       vehicleData,
@@ -73,138 +93,58 @@ const handler = async (req: Request): Promise<Response> => {
       source: 'vehicle-service-app'
     };
 
-    // Call N8N webhook with timeout and retry
     let lastError;
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        console.log(`N8N webhook attempt ${attempt}/2`);
-        
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
 
         const response = await fetch(n8nWebhookUrl, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(webhookData),
           signal: controller.signal
         });
 
         clearTimeout(timeoutId);
 
-        // Log response details for debugging
-        console.log(`N8N response: ${response.status} ${response.statusText}`);
-
         if (!response.ok) {
-          // Get response body for non-OK responses (limit to 1KB for logging)
-          const responseText = await response.text();
-          const truncatedBody = responseText.length > 1024 ? 
-            responseText.substring(0, 1024) + '...[truncated]' : responseText;
-          
-          const errorDetails = {
-            status: response.status,
-            statusText: response.statusText,
-            responseBody: truncatedBody,
-            webhookHostname: hostname,
-            attempt: attempt
-          };
-          
-          console.error('N8N webhook non-OK response:', errorDetails);
-          
+          console.error(`N8N webhook failed: ${response.status}`);
           return new Response(
-            JSON.stringify({ 
-              error: `N8N webhook failed: ${response.status} ${response.statusText}`,
-              success: false,
-              diagnostics: errorDetails
-            }),
-            {
-              status: 500,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            }
+            JSON.stringify({ error: `N8N webhook failed: ${response.status}`, success: false }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
 
         console.log('N8N workflow triggered successfully');
-
         return new Response(
-          JSON.stringify({ 
-            success: true, 
-            message: 'N8N workflow triggered successfully',
-            registrationNumber,
-            diagnostics: {
-              webhookHostname: hostname,
-              responseStatus: response.status,
-              attempt: attempt
-            }
-          }),
-          {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
+          JSON.stringify({ success: true, message: 'N8N workflow triggered successfully', registrationNumber }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
-
       } catch (fetchError) {
         lastError = fetchError;
-        const errorMessage = fetchError instanceof Error ? fetchError.message : 'Unknown fetch error';
-        console.error(`N8N webhook attempt ${attempt} failed:`, errorMessage);
-        
-        // If this is the last attempt, return the error
+        const msg = fetchError instanceof Error ? fetchError.message : 'Unknown fetch error';
+        console.error(`N8N webhook attempt ${attempt} failed:`, msg);
         if (attempt === 2) {
           return new Response(
-            JSON.stringify({ 
-              error: `N8N webhook network error: ${errorMessage}`,
-              success: false,
-              diagnostics: {
-                networkError: true,
-                errorMessage,
-                webhookHostname: hostname,
-                maxAttemptsReached: true
-              }
-            }),
-            {
-              status: 500,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            }
+            JSON.stringify({ error: `N8N webhook network error: ${msg}`, success: false }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
-        
-        // Wait 2 seconds before retry
         await new Promise(resolve => setTimeout(resolve, 2000));
       }
     }
 
-    // This should never be reached due to the logic above, but added for TypeScript
     return new Response(
-      JSON.stringify({ 
-        error: 'Unexpected error: max attempts reached without proper error handling',
-        success: false,
-        diagnostics: {
-          unexpectedError: true,
-          maxAttemptsReached: true
-        }
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
+      JSON.stringify({ error: 'Unexpected error', success: false }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
-
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    console.error('Error triggering N8N workflow:', error);
+    console.error('Error triggering N8N workflow:', errorMessage);
     return new Response(
-      JSON.stringify({ 
-        error: errorMessage,
-        success: false,
-        diagnostics: {
-          generalError: true,
-          errorMessage
-        }
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
+      JSON.stringify({ error: 'Internal server error', success: false }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 };

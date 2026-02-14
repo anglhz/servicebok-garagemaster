@@ -321,8 +321,13 @@ const VehicleDetail = () => {
     try {
       const fileName = `${vehicle.registration_number}.json`;
       console.log('Fetching vehicle spec data for:', fileName);
-      const { data: { publicUrl } } = supabase.storage.from('vehicle-specs').getPublicUrl(fileName);
-      const response = await fetch(publicUrl);
+      const { data: signedUrlData, error: signedUrlError } = await supabase.storage.from('vehicle-specs').createSignedUrl(fileName, 3600);
+      if (signedUrlError || !signedUrlData?.signedUrl) {
+        console.log('Vehicle spec file not available (signed URL error):', signedUrlError?.message);
+        setVehicleSpecData(null);
+        return;
+      }
+      const response = await fetch(signedUrlData.signedUrl);
       if (!response.ok) {
         // File not found or other error — silently skip
         console.log('Vehicle spec file not available:', response.status);
