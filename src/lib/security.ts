@@ -173,7 +173,7 @@ class SecurityMonitor {
     }
 
     // Log to console in development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.warn('🔒 Security Event:', securityEvent);
     }
 
@@ -261,10 +261,10 @@ export const logSecureError = (error: any, context: string): void => {
     context,
     timestamp: new Date().toISOString(),
     // Don't log full stack traces in production
-    ...(process.env.NODE_ENV === 'development' && { stack: error?.stack }),
+    ...(import.meta.env.DEV && { stack: error?.stack }),
   };
 
-  if (process.env.NODE_ENV === 'development') {
+  if (import.meta.env.DEV) {
     console.error('🔴 Secure Error Log:', safeError);
   }
 
