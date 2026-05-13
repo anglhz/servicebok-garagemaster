@@ -315,34 +315,39 @@ const VehicleDetail = () => {
       setVehicleDocuments((data || []) as unknown as VehicleDocument[]);
     }
   }, [id]);
-  const fetchVehicleSpecData = useCallback(async () => {
+  const fetchVehicleSpecData = useCallback(async (options?: { poll?: boolean }) => {
     if (!vehicle?.registration_number) return;
+    const poll = options?.poll ?? false;
+    const maxAttempts = poll ? 10 : 1;
+    const delayMs = 3000;
     setLoadingSpecData(true);
+    const fileName = `${vehicle.registration_number}.json`;
     try {
-      const fileName = `${vehicle.registration_number}.json`;
-      console.log('Fetching vehicle spec data for:', fileName);
-      const { data: signedUrlData, error: signedUrlError } = await supabase.storage.from('vehicle-specs').createSignedUrl(fileName, 3600);
-      if (signedUrlError || !signedUrlData?.signedUrl) {
-        console.log('Vehicle spec file not available (signed URL error):', signedUrlError?.message);
-        setVehicleSpecData(null);
-        return;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        console.log(`Fetching vehicle spec data for: ${fileName} (attempt ${attempt}/${maxAttempts})`);
+        const { data: signedUrlData, error: signedUrlError } = await supabase.storage.from('vehicle-specs').createSignedUrl(fileName, 3600);
+        if (!signedUrlError && signedUrlData?.signedUrl) {
+          const response = await fetch(signedUrlData.signedUrl);
+          if (response.ok) {
+            const text = await response.text();
+            const transformed = parseVehicleSpecJson(text);
+            setVehicleSpecData(transformed);
+            toast({
+              title: "Fordonsdata laddad",
+              description: "Serviceinformation har laddats"
+            });
+            return;
+          }
+          console.log('Vehicle spec file not available:', response.status);
+        } else {
+          console.log('Vehicle spec file not available (signed URL error):', signedUrlError?.message);
+        }
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, delayMs));
+        }
       }
-      const response = await fetch(signedUrlData.signedUrl);
-      if (!response.ok) {
-        // File not found or other error — silently skip
-        console.log('Vehicle spec file not available:', response.status);
-        setVehicleSpecData(null);
-        return;
-      }
-      const text = await response.text();
-      console.log('Downloaded JSON text:', text);
-      const transformed = parseVehicleSpecJson(text);
-      console.log('Transformed spec data:', transformed);
-      setVehicleSpecData(transformed);
-      toast({
-        title: "Fordonsdata laddad",
-        description: "Serviceinformation har laddats"
-      });
+      console.log(`Vehicle spec for ${fileName} still not available after ${maxAttempts} attempt(s).`);
+      setVehicleSpecData(null);
     } catch (error) {
       console.error('Error fetching vehicle spec data:', error);
       setVehicleSpecData(null);
@@ -379,10 +384,10 @@ const VehicleDetail = () => {
     }
   }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, fetchVehicleDocuments, toast]);
 
-  // Fetch vehicle spec data when vehicle data is loaded
+  // Fetch vehicle spec data when vehicle data is loaded (poll while n8n uploads)
   useEffect(() => {
     if (vehicle?.registration_number) {
-      fetchVehicleSpecData();
+      fetchVehicleSpecData({ poll: true });
     }
   }, [vehicle?.registration_number, fetchVehicleSpecData]);
 
@@ -1053,7 +1058,7 @@ const VehicleDetail = () => {
                 {/* Vehicle Spec Data from n8n */}
                 {loadingSpecData ? <div className="mb-4 p-3 border rounded-lg">
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mx-auto mb-2"></div>
-                    <p className="text-xs text-muted-foreground text-center">Laddar fordonsdata...</p>
+                    <p className="text-xs text-muted-foreground text-center">Hämtar fordonsdata från n8n...</p>
                   </div> : vehicleSpecData?.serviceIntervals ? <div className="mb-4 space-y-2">
                     {vehicleSpecData.serviceIntervals.map((interval, index) => <div key={index} className="p-3 rounded-lg bg-background/50">
                         <p className="font-medium text-sm">{interval.name}</p>
@@ -1064,7 +1069,12 @@ const VehicleDetail = () => {
                         </div>
                         {interval.description && <p className="text-xs text-muted-foreground mt-1">{interval.description}</p>}
                       </div>)}
-                  </div> : null}
+                  </div> : <div className="mb-4 p-3 border rounded-lg flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">Fordonsdata från n8n är inte tillgänglig ännu.</p>
+                    <Button variant="outline" size="sm" onClick={() => fetchVehicleSpecData({ poll: false })}>
+                      Försök igen
+                    </Button>
+                  </div>}
                 {serviceIntervals.map((interval, index) => <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
                     <div className="flex-1">
                       <p className="font-medium text-sm">{interval.name}</p>
