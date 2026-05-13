@@ -384,10 +384,10 @@ const VehicleDetail = () => {
     }
   }, [id, fetchServiceEntries, fetchEngineOils, fetchServiceIntervals, fetchVehicleDocuments, toast]);
 
-  // Fetch vehicle spec data when vehicle data is loaded
+  // Fetch vehicle spec data when vehicle data is loaded (poll while n8n uploads)
   useEffect(() => {
     if (vehicle?.registration_number) {
-      fetchVehicleSpecData();
+      fetchVehicleSpecData({ poll: true });
     }
   }, [vehicle?.registration_number, fetchVehicleSpecData]);
 
