@@ -315,34 +315,39 @@ const VehicleDetail = () => {
       setVehicleDocuments((data || []) as unknown as VehicleDocument[]);
     }
   }, [id]);
-  const fetchVehicleSpecData = useCallback(async () => {
+  const fetchVehicleSpecData = useCallback(async (options?: { poll?: boolean }) => {
     if (!vehicle?.registration_number) return;
+    const poll = options?.poll ?? false;
+    const maxAttempts = poll ? 10 : 1;
+    const delayMs = 3000;
     setLoadingSpecData(true);
+    const fileName = `${vehicle.registration_number}.json`;
     try {
-      const fileName = `${vehicle.registration_number}.json`;
-      console.log('Fetching vehicle spec data for:', fileName);
-      const { data: signedUrlData, error: signedUrlError } = await supabase.storage.from('vehicle-specs').createSignedUrl(fileName, 3600);
-      if (signedUrlError || !signedUrlData?.signedUrl) {
-        console.log('Vehicle spec file not available (signed URL error):', signedUrlError?.message);
-        setVehicleSpecData(null);
-        return;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        console.log(`Fetching vehicle spec data for: ${fileName} (attempt ${attempt}/${maxAttempts})`);
+        const { data: signedUrlData, error: signedUrlError } = await supabase.storage.from('vehicle-specs').createSignedUrl(fileName, 3600);
+        if (!signedUrlError && signedUrlData?.signedUrl) {
+          const response = await fetch(signedUrlData.signedUrl);
+          if (response.ok) {
+            const text = await response.text();
+            const transformed = parseVehicleSpecJson(text);
+            setVehicleSpecData(transformed);
+            toast({
+              title: "Fordonsdata laddad",
+              description: "Serviceinformation har laddats"
+            });
+            return;
+          }
+          console.log('Vehicle spec file not available:', response.status);
+        } else {
+          console.log('Vehicle spec file not available (signed URL error):', signedUrlError?.message);
+        }
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, delayMs));
+        }
       }
-      const response = await fetch(signedUrlData.signedUrl);
-      if (!response.ok) {
-        // File not found or other error — silently skip
-        console.log('Vehicle spec file not available:', response.status);
-        setVehicleSpecData(null);
-        return;
-      }
-      const text = await response.text();
-      console.log('Downloaded JSON text:', text);
-      const transformed = parseVehicleSpecJson(text);
-      console.log('Transformed spec data:', transformed);
-      setVehicleSpecData(transformed);
-      toast({
-        title: "Fordonsdata laddad",
-        description: "Serviceinformation har laddats"
-      });
+      console.log(`Vehicle spec for ${fileName} still not available after ${maxAttempts} attempt(s).`);
+      setVehicleSpecData(null);
     } catch (error) {
       console.error('Error fetching vehicle spec data:', error);
       setVehicleSpecData(null);
