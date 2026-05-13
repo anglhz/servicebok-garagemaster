@@ -1058,7 +1058,7 @@ const VehicleDetail = () => {
                 {/* Vehicle Spec Data from n8n */}
                 {loadingSpecData ? <div className="mb-4 p-3 border rounded-lg">
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mx-auto mb-2"></div>
-                    <p className="text-xs text-muted-foreground text-center">Laddar fordonsdata...</p>
+                    <p className="text-xs text-muted-foreground text-center">Hämtar fordonsdata från n8n...</p>
                   </div> : vehicleSpecData?.serviceIntervals ? <div className="mb-4 space-y-2">
                     {vehicleSpecData.serviceIntervals.map((interval, index) => <div key={index} className="p-3 rounded-lg bg-background/50">
                         <p className="font-medium text-sm">{interval.name}</p>
@@ -1069,7 +1069,12 @@ const VehicleDetail = () => {
                         </div>
                         {interval.description && <p className="text-xs text-muted-foreground mt-1">{interval.description}</p>}
                       </div>)}
-                  </div> : null}
+                  </div> : <div className="mb-4 p-3 border rounded-lg flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">Fordonsdata från n8n är inte tillgänglig ännu.</p>
+                    <Button variant="outline" size="sm" onClick={() => fetchVehicleSpecData({ poll: false })}>
+                      Försök igen
+                    </Button>
+                  </div>}
                 {serviceIntervals.map((interval, index) => <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-background/50">
                     <div className="flex-1">
                       <p className="font-medium text-sm">{interval.name}</p>
