@@ -1474,7 +1474,7 @@ const VehicleDetail = () => {
                       <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>
                         Avbryt
                       </Button>
-                            <Button variant="gradient" onClick={handleUpdateEntry} disabled={uploadingFile}>
+                            <Button variant="gradient" onClick={handleUpdateEntry} disabled={uploadingFile || !formData.date || !formData.mileage || !formData.workshop}>
                               {uploadingFile ? "Laddar upp..." : "Uppdatera"}
                             </Button>
                     </div>
