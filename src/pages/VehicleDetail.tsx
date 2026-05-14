@@ -1445,7 +1445,7 @@ const VehicleDetail = () => {
                       })} className="bg-background border-border" />
                       </div>
                       <div>
-                        <Label htmlFor="edit-mileage">Miltal</Label>
+                        <Label htmlFor="edit-mileage">Miltal *</Label>
                         <Input id="edit-mileage" type="number" placeholder="50000" value={formData.mileage} onChange={e => setFormData({
                         ...formData,
                         mileage: e.target.value
