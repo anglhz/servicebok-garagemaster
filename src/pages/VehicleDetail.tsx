@@ -1307,7 +1307,7 @@ const VehicleDetail = () => {
                             </div>
                             
                             <div>
-                              <Label htmlFor="workshop">Verkstad</Label>
+                              <Label htmlFor="workshop">Verkstad *</Label>
                               <Input id="workshop" placeholder="Bilservice Center" value={formData.workshop} onChange={e => setFormData({
                               ...formData,
                               workshop: e.target.value
