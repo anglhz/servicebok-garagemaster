@@ -511,7 +511,19 @@ const VehicleDetail = () => {
     setIsEditDialogOpen(true);
   };
   const handleUpdateEntry = async () => {
-    if (!editingEntry || !formData.date || !formData.mileage || !formData.workshop) return;
+    if (!editingEntry) return;
+    const missing: string[] = [];
+    if (!formData.date) missing.push("Datum");
+    if (!formData.mileage) missing.push("Miltal");
+    if (!formData.workshop) missing.push("Verkstad");
+    if (missing.length > 0) {
+      toast({
+        title: "Obligatoriska fält saknas",
+        description: `Fyll i: ${missing.join(", ")}`,
+        variant: "destructive"
+      });
+      return;
+    }
     try {
       let receiptUrl = editingEntry.receipt_url;
 
