@@ -191,7 +191,7 @@ const VehicleDetail = () => {
   const [editingEntry, setEditingEntry] = useState<ServiceEntry | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [formData, setFormData] = useState({
-    date: "",
+    date: new Date().toISOString().slice(0, 10),
     type: "service" as "service" | "repair",
     mileage: "",
     workshop: "",
@@ -397,7 +397,20 @@ const VehicleDetail = () => {
   const seoTitle = vehicle ? `${vehicle.registration_number} – Detaljer | Servicebok` : 'Fordonsdetaljer – Servicebok';
   const seoDesc = vehicle ? `Servicehistorik och underhåll för ${vehicle.registration_number}.` : 'Visa servicehistorik och detaljer för ditt fordon.';
   const handleAddEntry = async () => {
-    if (formData.date && formData.mileage && formData.workshop && id) {
+    if (!id) return;
+    const missing: string[] = [];
+    if (!formData.date) missing.push("Datum");
+    if (!formData.mileage) missing.push("Miltal");
+    if (!formData.workshop) missing.push("Verkstad");
+    if (missing.length > 0) {
+      toast({
+        title: "Obligatoriska fält saknas",
+        description: `Fyll i: ${missing.join(", ")}`,
+        variant: "destructive"
+      });
+      return;
+    }
+    {
       try {
         const {
           data: {
@@ -498,7 +511,19 @@ const VehicleDetail = () => {
     setIsEditDialogOpen(true);
   };
   const handleUpdateEntry = async () => {
-    if (!editingEntry || !formData.date || !formData.mileage || !formData.workshop) return;
+    if (!editingEntry) return;
+    const missing: string[] = [];
+    if (!formData.date) missing.push("Datum");
+    if (!formData.mileage) missing.push("Miltal");
+    if (!formData.workshop) missing.push("Verkstad");
+    if (missing.length > 0) {
+      toast({
+        title: "Obligatoriska fält saknas",
+        description: `Fyll i: ${missing.join(", ")}`,
+        variant: "destructive"
+      });
+      return;
+    }
     try {
       let receiptUrl = editingEntry.receipt_url;
 
@@ -1266,14 +1291,14 @@ const VehicleDetail = () => {
                           <div className="space-y-4 mt-6">
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <Label htmlFor="date">Datum</Label>
+                                <Label htmlFor="date">Datum *</Label>
                                 <Input id="date" type="date" value={formData.date} onChange={e => setFormData({
                                 ...formData,
                                 date: e.target.value
                               })} className="bg-background border-border" />
                               </div>
                               <div>
-                                <Label htmlFor="mileage">Miltal</Label>
+                                <Label htmlFor="mileage">Miltal *</Label>
                                 <Input id="mileage" type="number" placeholder="50000" value={formData.mileage} onChange={e => setFormData({
                                 ...formData,
                                 mileage: e.target.value
@@ -1282,7 +1307,7 @@ const VehicleDetail = () => {
                             </div>
                             
                             <div>
-                              <Label htmlFor="workshop">Verkstad</Label>
+                              <Label htmlFor="workshop">Verkstad *</Label>
                               <Input id="workshop" placeholder="Bilservice Center" value={formData.workshop} onChange={e => setFormData({
                               ...formData,
                               workshop: e.target.value
@@ -1333,7 +1358,7 @@ const VehicleDetail = () => {
                               <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
                                 Avbryt
                               </Button>
-                              <Button variant="gradient" onClick={handleAddEntry} disabled={uploadingFile}>
+                              <Button variant="gradient" onClick={handleAddEntry} disabled={uploadingFile || !formData.date || !formData.mileage || !formData.workshop}>
                                 {uploadingFile ? "Laddar upp..." : "Lägg till"}
                               </Button>
                             </div>
@@ -1413,14 +1438,14 @@ const VehicleDetail = () => {
                   <div className="space-y-4 mt-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label htmlFor="edit-date">Datum</Label>
+                        <Label htmlFor="edit-date">Datum *</Label>
                         <Input id="edit-date" type="date" value={formData.date} onChange={e => setFormData({
                         ...formData,
                         date: e.target.value
                       })} className="bg-background border-border" />
                       </div>
                       <div>
-                        <Label htmlFor="edit-mileage">Miltal</Label>
+                        <Label htmlFor="edit-mileage">Miltal *</Label>
                         <Input id="edit-mileage" type="number" placeholder="50000" value={formData.mileage} onChange={e => setFormData({
                         ...formData,
                         mileage: e.target.value
@@ -1429,7 +1454,7 @@ const VehicleDetail = () => {
                     </div>
                     
                     <div>
-                      <Label htmlFor="edit-workshop">Verkstad</Label>
+                      <Label htmlFor="edit-workshop">Verkstad *</Label>
                       <Input id="edit-workshop" placeholder="Bilservice Center" value={formData.workshop} onChange={e => setFormData({
                       ...formData,
                       workshop: e.target.value
@@ -1449,7 +1474,7 @@ const VehicleDetail = () => {
                       <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>
                         Avbryt
                       </Button>
-                            <Button variant="gradient" onClick={handleUpdateEntry} disabled={uploadingFile}>
+                            <Button variant="gradient" onClick={handleUpdateEntry} disabled={uploadingFile || !formData.date || !formData.mileage || !formData.workshop}>
                               {uploadingFile ? "Laddar upp..." : "Uppdatera"}
                             </Button>
                     </div>
