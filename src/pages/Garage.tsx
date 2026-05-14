@@ -231,6 +231,8 @@ const Garage = () => {
         description: "Kunde inte lägga till fordon.",
         variant: "destructive"
       });
+    } finally {
+      setAddingVehicle(false);
     }
   };
   const handleVehicleClick = async (vehicleId: string) => {
