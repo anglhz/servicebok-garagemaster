@@ -1291,7 +1291,7 @@ const VehicleDetail = () => {
                           <div className="space-y-4 mt-6">
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <Label htmlFor="date">Datum</Label>
+                                <Label htmlFor="date">Datum *</Label>
                                 <Input id="date" type="date" value={formData.date} onChange={e => setFormData({
                                 ...formData,
                                 date: e.target.value
