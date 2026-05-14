@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Car, Calendar, Settings, LogOut, Wifi, WifiOff } from "lucide-react";
+import { Plus, Car, Calendar, Settings, LogOut, Wifi, WifiOff, Loader2 } from "lucide-react";
 import servicebokLogo from "@/assets/servicebok-logo-new.png";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +35,7 @@ const Garage = () => {
   const [year, setYear] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [addingVehicle, setAddingVehicle] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   
@@ -140,6 +141,7 @@ const Garage = () => {
       return;
     }
 
+    setAddingVehicle(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -229,6 +231,8 @@ const Garage = () => {
         description: "Kunde inte lägga till fordon.",
         variant: "destructive"
       });
+    } finally {
+      setAddingVehicle(false);
     }
   };
   const handleVehicleClick = async (vehicleId: string) => {
@@ -380,11 +384,18 @@ const Garage = () => {
                   <Input id="year" placeholder="2020" type="number" value={year} onChange={e => setYear(e.target.value)} className="bg-background border-border" />
                 </div>
                 <div className="flex justify-end space-x-2">
-                  <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)}>
+                  <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)} disabled={addingVehicle}>
                     Avbryt
                   </Button>
-                  <Button variant="gradient" onClick={handleAddVehicle}>
-                    Lägg till fordon
+                  <Button variant="gradient" onClick={handleAddVehicle} disabled={addingVehicle}>
+                    {addingVehicle ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Lägger till...
+                      </>
+                    ) : (
+                      "Lägg till fordon"
+                    )}
                   </Button>
                 </div>
               </div>
