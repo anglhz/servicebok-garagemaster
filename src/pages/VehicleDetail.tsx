@@ -191,7 +191,7 @@ const VehicleDetail = () => {
   const [editingEntry, setEditingEntry] = useState<ServiceEntry | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [formData, setFormData] = useState({
-    date: "",
+    date: new Date().toISOString().slice(0, 10),
     type: "service" as "service" | "repair",
     mileage: "",
     workshop: "",
