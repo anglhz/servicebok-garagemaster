@@ -397,7 +397,20 @@ const VehicleDetail = () => {
   const seoTitle = vehicle ? `${vehicle.registration_number} – Detaljer | Servicebok` : 'Fordonsdetaljer – Servicebok';
   const seoDesc = vehicle ? `Servicehistorik och underhåll för ${vehicle.registration_number}.` : 'Visa servicehistorik och detaljer för ditt fordon.';
   const handleAddEntry = async () => {
-    if (formData.date && formData.mileage && formData.workshop && id) {
+    if (!id) return;
+    const missing: string[] = [];
+    if (!formData.date) missing.push("Datum");
+    if (!formData.mileage) missing.push("Miltal");
+    if (!formData.workshop) missing.push("Verkstad");
+    if (missing.length > 0) {
+      toast({
+        title: "Obligatoriska fält saknas",
+        description: `Fyll i: ${missing.join(", ")}`,
+        variant: "destructive"
+      });
+      return;
+    }
+    {
       try {
         const {
           data: {
