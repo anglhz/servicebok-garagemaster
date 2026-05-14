@@ -19,34 +19,43 @@ serve(async (req: Request) => {
   }
 
   try {
-    // Authentication check
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const n8nSharedSecret = Deno.env.get('N8N_SHARED_SECRET');
 
-    // Verify user identity
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const authHeader = req.headers.get('Authorization');
+    const n8nSecretHeader = req.headers.get('x-n8n-secret');
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
-    if (claimsError || !claimsData?.claims) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    const isN8nAuthorized =
+      !!n8nSharedSecret && !!n8nSecretHeader && n8nSecretHeader === n8nSharedSecret;
+
+    let authedUserId: string | null = null;
+
+    if (!isN8nAuthorized) {
+      // Fall back to user JWT auth
+      if (!authHeader?.startsWith('Bearer ')) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
       });
-    }
 
-    const userId = claimsData.claims.sub;
+      const token = authHeader.replace('Bearer ', '');
+      const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
+      if (claimsError || !claimsData?.claims) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      authedUserId = claimsData.claims.sub;
+    }
 
     const { registrationNumber, specData } = await req.json();
 
@@ -64,23 +73,39 @@ serve(async (req: Request) => {
       });
     }
 
-    // Verify vehicle ownership
-    const { data: vehicle, error: vehicleError } = await userClient
-      .from('vehicles')
-      .select('id')
-      .eq('registration_number', registrationNumber)
-      .eq('user_id', userId)
-      .single();
-
-    if (vehicleError || !vehicle) {
-      return new Response(JSON.stringify({ error: 'Vehicle not found or access denied' }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    // Use service role for storage upload
+    // Service-role client used for storage and (in n8n mode) vehicle lookup
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    // Verify vehicle exists; in user mode also verify ownership
+    if (isN8nAuthorized) {
+      const { data: vehicle, error: vehicleError } = await supabase
+        .from('vehicles')
+        .select('id')
+        .eq('registration_number', registrationNumber)
+        .limit(1)
+        .maybeSingle();
+
+      if (vehicleError || !vehicle) {
+        return new Response(JSON.stringify({ error: 'Vehicle not found' }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    } else {
+      const { data: vehicle, error: vehicleError } = await supabase
+        .from('vehicles')
+        .select('id')
+        .eq('registration_number', registrationNumber)
+        .eq('user_id', authedUserId!)
+        .maybeSingle();
+
+      if (vehicleError || !vehicle) {
+        return new Response(JSON.stringify({ error: 'Vehicle not found or access denied' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
 
     const filePath = `${registrationNumber}.json`;
     const fileContent = JSON.stringify(specData, null, 2);
