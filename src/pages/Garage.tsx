@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Plus, Car, Calendar, Settings, LogOut, Wifi, WifiOff, Loader2 } from "lucide-react";
 import servicebokLogo from "@/assets/servicebok-logo-new.png";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/db";
+import { DemoBanner } from "@/components/DemoBanner";
 import { useToast } from "@/hooks/use-toast";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useNativeApp } from "@/hooks/useNativeApp";
