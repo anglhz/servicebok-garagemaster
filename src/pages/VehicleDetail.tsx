@@ -65,8 +65,8 @@ interface Vehicle {
 interface ServiceInterval {
   id?: string;
   name: string;
-  intervalKm: number;
-  intervalYears: number;
+  intervalKm: number | null;
+  intervalYears: number | null;
   serviceType: string;
 }
 interface VehicleDocument {
@@ -1114,7 +1114,7 @@ const VehicleDetail = () => {
                     <div className="flex-1">
                       <p className="font-medium text-sm">{interval.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {interval.intervalKm.toLocaleString()} mil ({(interval.intervalKm * 10).toLocaleString()} km) / {interval.intervalYears} år
+                        {[interval.intervalKm ? `${interval.intervalKm.toLocaleString()} mil (${(interval.intervalKm * 10).toLocaleString()} km)` : null, interval.intervalYears ? `${interval.intervalYears} år` : null].filter(Boolean).join(' / ')}
                       </p>
                     </div>
                     <div className="flex items-center space-x-2">
