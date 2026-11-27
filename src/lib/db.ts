@@ -15,7 +15,7 @@ const demoUser = { id: DEMO_USER_ID, email: "demo@servicebok.se", user_metadata:
 class DemoQuery {
   private filters: [string, unknown][] = [];
   private orderBy?: { col: string; asc: boolean };
-  private single: "none" | "single" | "maybe" = "none";
+  private mode: "none" | "single" | "maybe" = "none";
   private write = false;
   constructor(private table: string) {}
   select() { return this; }
@@ -26,8 +26,8 @@ class DemoQuery {
   eq(col: string, val: unknown) { this.filters.push([col, val]); return this; }
   order(col: string, opts?: { ascending?: boolean }) { this.orderBy = { col, asc: opts?.ascending ?? true }; return this; }
   limit() { return this; }
-  maybeSingle() { this.single = "maybe"; return this; }
-  singleRow() { this.single = "single"; return this; }
+  maybeSingle() { this.mode = "maybe"; return this; }
+  singleRow() { this.mode = "single"; return this; }
   private run() {
     if (this.write) return blocked();
     const nested = this.table === "vehicles";
@@ -37,7 +37,7 @@ class DemoQuery {
       const { col, asc } = this.orderBy;
       rows = [...rows].sort((a, b) => (a[col] > b[col] ? 1 : -1) * (asc ? 1 : -1));
     }
-    if (this.single !== "none") return { data: rows[0] ?? null, error: null };
+    if (this.mode !== "none") return { data: rows[0] ?? null, error: null };
     return { data: rows, error: null };
   }
   then(res: (v: any) => any, rej?: (e: any) => any) { return Promise.resolve(this.run()).then(res, rej); }

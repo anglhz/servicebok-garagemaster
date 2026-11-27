@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/db";
+import { isDemoMode } from "@/lib/demoMode";
+import { demoSpecs } from "@/lib/demoData";
 import { DemoBanner } from "@/components/DemoBanner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -323,6 +325,12 @@ const VehicleDetail = () => {
     const delayMs = 3000;
     setLoadingSpecData(true);
     const fileName = `${vehicle.registration_number}.json`;
+    if (isDemoMode()) {
+      const demo = demoSpecs[fileName];
+      setVehicleSpecData(demo ? parseVehicleSpecJson(JSON.stringify(demo)) : null);
+      setLoadingSpecData(false);
+      return;
+    }
     try {
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         console.log(`Fetching vehicle spec data for: ${fileName} (attempt ${attempt}/${maxAttempts})`);
@@ -907,6 +915,7 @@ const VehicleDetail = () => {
       </div>;
   }
   return <div className="min-h-screen bg-background">
+      <DemoBanner />
       {/* Header */}
       <header className="border-b border-border bg-card">
         <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">

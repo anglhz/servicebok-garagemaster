@@ -1,7 +1,7 @@
 // Basic PWA service worker with safe update behavior.
 // NOTE: This project is built with Vite, so we avoid hardcoding bundle paths.
 
-const CACHE_NAME = 'servicebok-v2';
+const CACHE_NAME = 'servicebok-v3';
 const PRECACHE_URLS = ['/manifest.json', '/favicon.png'];
 
 self.addEventListener('message', (event) => {

@@ -1,0 +1,1 @@
+- Pages import the backend client from `src/lib/db.ts`, which serves read-only mock data (`src/lib/demoData.ts`) when demo mode is on — keeps the demo working without touching each query.

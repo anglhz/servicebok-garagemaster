@@ -339,6 +339,7 @@ export const useSecureAuth = () => {
     try {
       // Clean up auth state first
       cleanupAuthState();
+      sessionStorage.removeItem('servicebok_demo');
       
       // Attempt global sign out
       try {

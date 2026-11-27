@@ -4,13 +4,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Lock, Eye, EyeOff, Shield } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Shield, PlayCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSecureAuth } from "@/hooks/useSecureAuth";
 import { authSchema, sanitizeInput } from "@/lib/validation";
 import { z } from "zod";
 import servicebokLogo from "@/assets/servicebok-logo-new.png";
 import SEO from "@/components/SEO";
+import { enterDemo } from "@/lib/demoMode";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -375,6 +376,16 @@ const Login = () => {
             </Tabs>
           </CardContent>
         </Card>
+
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full flex items-center justify-center gap-2"
+          onClick={() => { enterDemo(); navigate("/garage"); }}
+        >
+          <PlayCircle className="h-4 w-4" />
+          Testa demoversionen
+        </Button>
 
         <div className="text-center space-y-2">
           <p className="text-sm text-muted-foreground">

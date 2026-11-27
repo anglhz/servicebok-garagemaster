@@ -8,6 +8,7 @@ import { Plus, Car, Calendar, Settings, LogOut, Wifi, WifiOff, Loader2 } from "l
 import servicebokLogo from "@/assets/servicebok-logo-new.png";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/db";
+import { isDemoMode } from "@/lib/demoMode";
 import { DemoBanner } from "@/components/DemoBanner";
 import { useToast } from "@/hooks/use-toast";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -60,7 +61,7 @@ const Garage = () => {
         
         const vehicleData = data || [];
         setVehicles(vehicleData);
-        cacheVehicles(vehicleData);
+        if (!isDemoMode()) cacheVehicles(vehicleData);
         
         if (isRefreshing) {
           await notificationSuccess();
@@ -314,6 +315,7 @@ const Garage = () => {
     <>
       <SEO title="Garage – Mina fordon | Servicebok" description="Hantera dina fordon och serviceposter i Servicebok." />
       <AnimatedPage animation="fade" className="min-h-screen bg-background pb-20">
+        <DemoBanner />
       
       {/* Header */}
       <header className="border-b border-border bg-card">
